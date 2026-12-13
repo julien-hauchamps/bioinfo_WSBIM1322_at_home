@@ -42,7 +42,7 @@ pca_mulvey2015 <- mulvey2015_se |> assay() |> prcomp(scale = TRUE)
 pca_mulvey2015 |> fviz_pca_ind(label = "none")
 ```
 
-La PC1 expique 60.7%, la PC2 explique 21.5%. On ne oit pas très clairement des groupes...
+La PC1 expique 60.7%, la PC2 explique 21.5%. On ne voit pas très clairement des groupes...
 
 ### 3. Create clusters of proteins
 
@@ -60,18 +60,25 @@ pca_mulvey2015 |> fviz_pca_ind(label = "none", habillage = kclust)
 ### 4. See the plot as in Moodle
 
 ```{r moodle plot}
-mulvey2015_se |> 
+long_tibble <- mulvey2015_se |> 
   assay() |> 
   as.data.frame() |> 
+  cbind(as.factor(kclust)) |> 
+  rename("kclust" = "as.factor(kclust)") |> 
   rownames_to_column("protein") |> 
   as_tibble() |> 
   pivot_longer(
-    cols = -protein,
+    cols = -c(protein, kclust),
     names_to = "sample",
     values_to = "expression"
   )
-```
 
+long_tibble |> 
+  ggplot(aes(x = sample, y = expression, group = protein)) + 
+  geom_line(aes(colour = kclust)) + 
+  facet_wrap(~ kclust)
+
+```
 
 \pagebreak
 
