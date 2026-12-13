@@ -1,0 +1,103 @@
+---
+title: "Chapitre 9 - Exercice 3"
+output: pdf_document
+date: "2026-12-08"
+---
+
+## Packages
+
+## Question
+
+An important caveat of clustering is that a clustering algorithm such as k-means will always find clusters, even when there is none. Illustrate this by creating a 2-dimensional random data by generation a matrix of 100 rows and 2 columns from N(0, 1) and searching for 2, 3, 4, 5 and 6 cluster. Visualise these results and assess whether they look convincing or not.
+anna claire clouds
+## Answer
+
+### 1. Generate data
+
+```{r generate data}
+set.seed(123)
+data <- matrix(
+  data = rnorm(200),
+  nrow = 100
+)
+data |> head()
+
+plot(
+  data[, 1],
+  data[, 2]
+)
+```
+
+### 2. Run k means
+
+```{r kmeans}
+run_kmeans <- function(k) {
+  res <- kmeans(data, centers = k, nstart = 100)$cluster
+  return(res)
+}
+
+k <- 2:6
+cluster <- sapply(k, run_kmeans)
+cluster |> head()
+
+par(mfrow = c(2, 3))
+plot(
+  x = data[, 1],
+  y = data[, 2],
+  col = cluster[, 1],
+  main = "2 centers"
+)
+
+plot(
+  x = data[, 1],
+  y = data[, 2],
+  col = cluster[, 2],
+  main = "3 centers"
+)
+plot(
+  x = data[, 1],
+  y = data[, 2],
+  col = cluster[, 3],
+  main = "4 centers"
+)
+
+plot(
+  x = data[, 1],
+  y = data[, 2],
+  col = cluster[, 4],
+  main = "5 centers"
+)
+plot(
+  x = data[, 1],
+  y = data[, 2],
+  col = cluster[, 5],
+  main = "6 centers"
+)
+```
+
+It looks somewhat convincing, but it is all random !! We thus need to be extra careful when we do a k-clustering.
+
+### Méthode Laurent Gatto 1
+
+```{r lgatto1}
+par(mfrow = c(2, 3))
+sapply(1:5, function(i) plot(data[, 1], data[, 2], col = cluster[, i], main = paste(i + 1, "centers")))
+```
+
+### Méthode Laurent Gatto 2
+
+```{r lgatto2}
+par(mfrow = c(2, 3))
+for (i in 1:5) {
+  plot(data[, 1], data[, 2], col = cluster[, i], main = paste(i + 1, "centers"))
+}
+```
+
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```

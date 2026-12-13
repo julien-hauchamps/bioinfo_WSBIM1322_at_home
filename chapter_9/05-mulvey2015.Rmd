@@ -1,0 +1,83 @@
+---
+title: "Exercice 5 - chapitre 9"
+output: pdf_document
+date: "2026-12-08"
+---
+
+## Packages
+
+```{r packages, message = FALSE}
+library(pRolocdata)
+library(SummarizedExperiment)
+library(QFeatures)
+library(factoextra)
+library(tidyverse)
+```
+
+## Question
+
+- Load the mulvey2015_se data from the pRolocdata package. The goal of this exercise is to identify proteins that have a specific expression pattern over the cell development time. Do do so, permform a k-means clustering setting k = 12.
+- Visualise the expression profiles over the development time for the 12 clusters identified above. See below for an example of such a visualisation.
+
+## Answer
+
+### 1. Load data
+
+```{r load data}
+data("mulvey2015_se")
+mulvey2015_se |> assay() |> head()
+mulvey2015_se |> colData()
+mulvey2015_se |> rowData()
+
+mulvey2015_se |> assay() |> boxplot()
+
+mulvey2015_se_norm <- scaleTransform(mulvey2015_se)
+mulvey2015_se_norm |> assay() |> boxplot()
+```
+
+### 2. pca to see the proteins
+
+```{r pca}
+pca_mulvey2015 <- mulvey2015_se |> assay() |> prcomp(scale = TRUE)
+pca_mulvey2015 |> fviz_pca_ind(label = "none")
+```
+
+La PC1 expique 60.7%, la PC2 explique 21.5%. On ne oit pas très clairement des groupes...
+
+### 3. Create clusters of proteins
+
+```{r kmeans}
+set.seed(123)
+kclust <- kmeans(
+  x = assay(mulvey2015_se),
+  centers = 12,
+  nstart = 100
+)$clust
+
+pca_mulvey2015 |> fviz_pca_ind(label = "none", habillage = kclust)
+```
+
+### 4. See the plot as in Moodle
+
+```{r moodle plot}
+mulvey2015_se |> 
+  assay() |> 
+  as.data.frame() |> 
+  rownames_to_column("protein") |> 
+  as_tibble() |> 
+  pivot_longer(
+    cols = -protein,
+    names_to = "sample",
+    values_to = "expression"
+  )
+```
+
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+
