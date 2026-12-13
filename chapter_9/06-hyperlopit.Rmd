@@ -81,7 +81,7 @@ data_to_cluster_wide <- data_to_cluster |> pivot_wider(
 
 ### 3. Hierarchal clustering
 
-```{r clustering}
+```{r clustering, fig.height=10, fig.width=10}
 d <- dist(column_to_rownames(data_to_cluster_wide, var = "markers"))
 hcl <- hclust(d)
 hcl |> plot()
