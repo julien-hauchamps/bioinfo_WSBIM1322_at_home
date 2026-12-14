@@ -1,0 +1,137 @@
+---
+title: "Correction 2 - visualiser"
+output:
+  html_document:
+    df_print: paged
+date: "2026-10-05"
+---
+
+## Setup
+
+```{r}
+library(tidyverse)
+library(plotly)
+```
+
+Tip : regarder le fichier "TYR_exp.csv" pour voir quel est le séparateur
+
+```{r}
+tyr <- read_csv2("../data/TYR_exp.csv")
+tyr
+str(tyr)
+```
+
+GAPDH, Actine : typiquement des gènes dont l'expression change peu : gènes contrôles.
+
+## Q1
+
+```{r}
+# boxplot
+boxplot(tyr$TYR)
+boxplot(tyr$GAPDH)
+
+par(mfrow = c(2, 2))                 # L'équivalent du patchwork de ggplot
+                                     # mf pour "multiple figures"
+                                     # MAIS ne marche QUE dans le script
+
+boxplot(tyr[4:5])
+```
+
+C'est comme cela qu'on fait !!!! Pratique avec un format large
+
+```{r}
+tyr1 <- tyr |> 
+  as_tibble() |> 
+  pivot_longer(
+    names_to = "gene", 
+    values_to = "exp",
+    cols = c(TYR, GAPDH)
+  )
+
+tyr1_framework <- tyr1 |> 
+  ggplot(aes(
+    x = gene,
+    y = exp
+  ))
+
+tyr1_framework + 
+  geom_boxplot() 
+
+tyr1_framework + 
+  geom_violin() + 
+  geom_jitter()
+```
+
+TYR : élargie, GAPDH : concentré
+
+violin et jitter : il y a 2 modes !!
+
+On peut aller plus loin :
+
+```{r}
+tyr1_framework + 
+  geom_violin() + 
+  geom_jitter(aes(colour = cancer_type))
+```
+
+On voit que les données élevées de tyrosinase n'appartiennent qu'au mélanome !
+
+## Q2
+
+```{r}
+tyr1 |> 
+  filter(gene == "TYR") |> 
+  ggplot(aes(
+    x = treatment,
+    y = exp
+  )) + 
+  geom_boxplot() + 
+  geom_jitter() + 
+  facet_grid(~cancer_type)
+```
+
+- Tyrosinase : pas exprimé dans le poumon. Donc mettre siRNA, pas diminuer le niveau d'expression. Tyrosinase doit être un gène tissu spécifique
+
+- Mélanome : traitement semble efficace, diminution de 90% (car était exprimé de base)
+Sauf quelques lignées : semblent résistantes à la transfection...
+
+Tyrosinase : sert à fabriquer la mélanine ! Spécifique à la peau
+
+## Q3
+
+```{r}
+tyr1 |> 
+  ggplot(aes(
+    x = treatment,
+    y = exp
+  )) + 
+  geom_boxplot() + 
+  geom_jitter() + 
+  facet_grid(~cancer_type ~ gene)
+```
+
+GAPDH est élevé, et pas d'effet du siRNA : tant mieux => parce que si c'était le cas, le siRNA pourrait être toxique pour les cellules, et avoir un gros effet dit "off-target" (non spécifique).
+
+## Bonus : identifier les lignées non-efficaces
+
+```{r}
+p1 <- tyr1 |> 
+  ggplot(aes(
+    x = treatment,
+    y = exp
+  )) + 
+  geom_boxplot() + 
+  geom_jitter(aes(colour = cell_line)) + 
+  facet_grid(~cancer_type ~ gene)
+p1
+```
+
+Difficile de repérer les lignées outliers...
+
+Mais je peux utiliser un graphique interactif ! (marche que en compilant en HTML)
+
+```{r }
+ggplotly(p1)
+```
+
+MEL19 et MEL20 semblent être résistantes à la transfection (le siRNA ne veut pas rentrer)

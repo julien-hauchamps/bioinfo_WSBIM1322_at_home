@@ -1,0 +1,227 @@
+---
+title: "Chapitre 7 - Exercice 6"
+output: pdf_document
+date: "2026-11-19"
+---
+
+## Packages
+
+```{r packages, message = FALSE}
+library(rWSBIM1322)
+```
+
+## Question 1 
+
+Load the tdata3 data from the rWSBIM1322 package (version >= 0.1.5). 100 genes have been measures in 2 groups (A and B) in triplicates.
+
+## Answer 1
+
+```{r load data}
+data("tdata3")
+tdata3 |> head()
+```
+
+## Question 2
+
+Perform a t-test, visualise the p-value on a histogram. Do you expect to see any genes significantly differentially expressed? Verify your expectation by adjusting the p-values for multiple comparisions. Are there any significant results after adjustment?
+
+## Answer 2
+
+### Create two groups
+
+```{r groups}
+group_A <- grepl("A", colnames(tdata3))
+group_B <- grepl("B", colnames(tdata3))
+```
+
+Note : I find it convenient to use grepl here...
+
+### Write a function
+
+```{r write function}
+calculate_p_val <- function(line, g1 = group_A, g2 = group_B) {
+  res <- t.test(line[g1], line[g2])$p.val
+  return(res)
+}
+```
+
+### Test function
+
+```{r test function}
+t.test(tdata3[1, 1:3], tdata3[1, 4:6])$p.val
+calculate_p_val(tdata3[1, ])
+```
+
+### Apply function
+
+```{r apply function}
+pval <- apply(
+  X = tdata3,
+  MARGIN = 1,
+  FUN = calculate_p_val
+)
+pval |> head()
+```
+
+### Analysis of pval
+
+```{r analysis of pval}
+table(pval < 0.05)
+pval |> hist()
+```
+
+There is a consequent enrichment in low pvalues => would mean significant results
+
+### Adjusted pval
+
+```{r adjusted pval}
+apval <- p.adjust(
+  p = pval,
+  method = "BH"
+)
+table(apval < 0.1)
+apval |> hist()
+```
+
+But after the adjusted pvalue, we don't have a lot of significant results...
+
+## Question 3
+
+Produce a volcano plot for these results and interpret what you see.
+
+## Answer 3
+
+### Write function for lfc
+
+```{r write lfc function}
+calculate_lfc <- function(line, g1 = group_A, g2 = group_B) {
+  res <- mean(line[g2]) - mean(line[g1])
+  return(res)
+}
+```
+
+The data seems log-transformed, so just B - A here...
+
+### Test the function
+
+```{r test lfc function}
+mean(tdata3[1, 4:6]) - mean(tdata3[1, 1:3])
+calculate_lfc(tdata3[1, ])
+```
+
+OK
+
+### Apply lfc
+
+```{r apply lfc}
+lfc <- apply(
+  X = tdata3,
+  MARGIN = 1,
+  FUN = calculate_lfc
+)
+lfc |> hist()
+```
+
+lfc are more centered around 2... => need to normalise !!
+
+### Volcano plot
+
+```{r volcano plot}
+plot(
+  x = lfc,
+  y = -log10(apval)
+)
+grid()
+abline(
+  v = c(-1, 1),
+  h = -log10(0.05)
+)
+```
+
+Strange volcano... Need to normalise !!
+No genes seem differentially expressed (but lfc are not centered around 0)
+
+## Question 4
+
+Unless you haven’t already done so, visualise the distributions of the genes for the 6 samples. What do you observe? Re-interpret the results obtained above in the light of these findings.
+
+## Answer 4
+
+```{r visualize samples}
+tdata3 |> boxplot()
+```
+
+The distributions are absolutely not normalized !! That's why all the lfc's 
+are positive : the group B has a basic level of expression higher than in group A
+For one gene or two, it is possible, but not for the 100 hundred !!
+
+We need to normalize
+
+## Question 5
+
+Normalise your data using centring. Visualise the distributions before and after transformation and make sure you understand the differences.
+
+```{r normalize data}
+tdata3_norm <- scale(tdata3, center = TRUE, scale = FALSE)
+tdata3_norm |> boxplot()
+```
+
+I don't scale because the exercise only asks us to center...
+
+## Answer 5
+
+## Question 6
+
+Repeat the first point above on the normalised data. Do you still find any differentially expressed genes? Explain why.
+
+## Answer 6
+
+### pval
+
+```{r pval norm}
+pval_norm <- apply(tdata3_norm, 1, calculate_p_val)
+pval_norm |> hist()
+apval_norm <- p.adjust(pval_norm, method = "BH")
+apval_norm |> min()
+```
+
+No genes differentially expressed. After the normalisation, the difference detected
+in the first run (due to the lack of the same basic level of expr) disappeared. 
+We then don't see any significant difference between the two groups among the 100 genes
+
+### lfc
+
+```{r lfc norm}
+lfc_norm <- apply(tdata3_norm, 1, calculate_lfc)
+lfc_norm |> hist()
+```
+
+This is more common to see : a normal distribution centered around 0
+
+### Volcano plot
+
+```{r volcano}
+plot(
+  x = lfc_norm,
+  y = -log10(apval_norm),
+  ylim = c(0.0, 1.5)
+)
+grid()
+abline(
+  v = c(-1, 1),
+  h = -log10(0.05)
+)
+```
+
+Because the line is way higher than the highest points, I change 
+manually the ylim. We clearly see that nothing is significant, but the lfc
+is indeed centered around 0.
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+

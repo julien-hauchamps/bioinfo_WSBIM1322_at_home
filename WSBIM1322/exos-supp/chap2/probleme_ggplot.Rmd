@@ -1,0 +1,35 @@
+---
+title: "Problème Ggplot"
+output: pdf_document
+date: "2026-10-08"
+---
+
+```{r}
+library(tidyverse)
+```
+
+
+```{r}
+df <- data.frame(
+  nom = c("thérèse", "baptiste", "gwendoline"),
+  age = c(55, 32, 19),
+  argent = c(50000, 25000, 30000)
+)
+
+my_fun <- function(x, y, data) {
+  ggplot(
+    data = data,
+    mapping = aes(
+      x = data[, x],
+      y = data[, y]
+  )) + 
+    geom_point() + 
+    labs(
+      x = x,
+      y = y
+    )
+}
+
+my_fun("age", "argent", df)
+```
+

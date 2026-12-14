@@ -1,0 +1,118 @@
+---
+title: "Chapitre 7 - Exercice 1"
+output: pdf_document
+date: "2026-11-19"
+---
+
+## Packages
+
+## Question 1
+
+Draw three values from two distributions N(6,2) and N(8,2), 
+perform a t-test and interpret the results.
+
+## Answer 1
+
+### Initizalizing the distributions
+
+```{r initialize distributions}
+set.seed(123)
+distri_6_2 <- rnorm(
+  n = 3,
+  mean = 6,
+  sd = 2
+)
+distri_6_2
+
+distri_8_2 <- rnorm(
+  n = 3,
+  mean = 8,
+  sd = 2
+)
+distri_8_2
+```
+
+### t.test
+
+```{r t test}
+t.test(distri_6_2, distri_8_2)
+```
+
+### Interpretation
+
+p-val > 0.05, meaning the difference between the distribution is not significant
+statistically. 
+We cannot reject the hypothesis that the mean between them is different.
+
+## Question 2
+
+Repeat the above experiment multiple times. Do you get similar results? Why?
+
+## Answer 2
+
+```{r multiple t tests}
+t_test_res_6_8 <- rep(NA, 10)
+for (i in 1:10) {
+  distri_6_2 <- rnorm(
+    n = 3,
+    mean = 6,
+    sd = 2
+  )
+  
+  distri_8_2 <- rnorm(
+    n = 3,
+    mean = 8,
+    sd = 2
+  )
+  t_test_res_6_8[i] <- t.test(distri_6_2, distri_8_2)$p.val
+}
+t_test_res_6_8
+```
+
+### Interpretation
+
+Most of the result are still not statistically significant. However, there is one value
+that _is_ statistically significant. Why ? The more we run the test, the more 
+there is a possibility that we find something "significant". If we want our p-value
+still to be relevant across the test, we have to adapt it depending the number of 
+tests we run.
+
+## Question 3
+
+Repeat with values from distributions N(5, 1) and N(8, 1).
+
+## Answer 3
+
+```{r other distributions}
+t_test_res_5_8 <- rep(NA, 10)
+for (i in 1:10) {
+  distri_5_1 <- rnorm(
+    n = 3,
+    mean = 5,
+    sd = 1
+  )
+  
+  distri_8_1 <- rnorm(
+    n = 3,
+    mean = 8,
+    sd = 1
+  )
+  t_test_res_5_8[i] <- t.test(distri_5_1, distri_8_1)$p.val
+}
+t_test_res_5_8
+```
+
+### Interpretation
+
+Here, there is a clear abundance of p-val < 0.05. If we only focus on the first
+result, however, the p-val is still > 0.05, so the test would still be considered
+as not statistically significant.
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+

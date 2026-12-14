@@ -1,0 +1,136 @@
+---
+title: 'Interro 6 : volcano plot'
+output: pdf_document
+date: "2026-11-16"
+---
+
+## Packages
+
+```{r packages, message=FALSE}
+library(SummarizedExperiment)
+```
+
+## Question
+
+Chargez l’objet SummarizedExperiment dans le fichier htestSE.rds. Les données quantitatives sont déjà log-transformées et normalisées. On vous demande de faire une analyse statistique des protéines mesurées par spectrométrie de masse entre les groupes DRUGA et CTRL (pas le groupe NO_INTEREST) et de visualiser les résultats sur a volcano plot. Veuillez à bien décrire toutes les étapes de votre analyse statistique, comme vues au cours.
+
+Ensuite, identifiez les protéines significativement down-régulées et up-régulées et affichez leurs abondances dans les échantillons des groupes testés.
+
+## Answer
+
+### 1. Charger les données et comprendre le design expérimental
+
+```{r load data}
+data <- readRDS("../data/htestSE.rds")
+data
+
+data |> assay() |> head()
+data |> colData()
+
+data |> colData() |> rownames()
+```
+
+On analyse 2 conditions : contrôle (5 réplicats) et avec drug (4 réplicats). La colonne no_interest ne nous intéresse pas. On va subset le data...
+
+```{r subset data}
+(colData(data)[,"group"] != "NO_INTEREST")
+data_subset <- data[, colData(data)[,"group"] != "NO_INTEREST"]
+data_subset |> assay() |> head()
+```
+
+Question : comment avoir le dataset bien classé ?
+
+```{r reponse}
+data_sorted <- 
+  data[sort(rownames(data)), sort(colnames(data))]
+data_sorted |> assay()
+
+assay(data_sorted)["prot1", ]
+assay(data)["prot1", ]
+```
+
+NEANMOINS, la bonne méthode est de faire comme dans la correction : préselection via vecteur booléen
+
+### 2. Calculer les p-valeurs
+
+```{r pvalue}
+assay(data_subset) |> colnames()
+calculate_p_value <- function(line) {
+  res <- t.test(line[c(1, 3, 5, 7, 9)], line[c(2, 4, 6, 8)])$p.value
+  return(res)
+}
+
+assay <- assay(data_subset)
+
+calculate_p_value(assay[1, ])
+
+pval <- apply(assay, 1, calculate_p_value)
+
+pval |> hist()     # Good
+
+apval <- p.adjust(pval, method = "BH")
+apval[apval < 0.05] # Ok
+```
+
+Tip : d'abord essayer de faire un t.test sur une seule ligne, et puis faire la fonction
+/!\ t.test, ne prend pas des moyennes !!!!
+
+Note : le subset pour le t.test était plus intelligent dans la correction
+
+### 3. Calculer les lfc
+
+```{r lfc}
+calculate_lfc <- function(line) {
+  res <- mean(line[c(2, 4, 6, 8)]) - mean(line[c(1, 3, 5, 7, 9)])
+  return(res)
+}
+
+lfc <- apply(assay, 1, calculate_lfc)
+```
+
+
+### 4. Volcano plot
+
+```{r volcano}
+plot(
+  x = lfc,
+  y = -log10(apval)
+)
+abline(
+  v = c(-1, 1),
+  h = -log10(0.05)
+)
+# identify(
+#   x = lfc,
+#   y = -log10(apval),
+#   labels = names(lfc)
+# )
+text(
+  x = lfc,
+  y = -log10(apval),
+  labels = names(lfc)
+)
+```
+
+
+
+Interprétation : 
+
+- les protéines uprégulées sont : prot 185, prot 186, prot 754
+- les protéines downrégulées sont : prot 885
+
+```{r prot_sign}
+prot_sign <- apval[apval < 0.05] |> names()
+assay[prot_sign, ]
+```
+
+Tip : rajouter les grid
+Idée : voir direct sur le plot au lieu de faire cette dernière étape
+
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+

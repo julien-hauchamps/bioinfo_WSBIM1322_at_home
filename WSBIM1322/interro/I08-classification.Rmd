@@ -1,0 +1,199 @@
+---
+title: 'Interro 8 : classification'
+output: pdf_document
+date: "2026-12-14"
+---
+
+## Packages
+
+```{r packages, message=FALSE, warning=FALSE}
+library(pRolocdata)
+library(SummarizedExperiment)
+library(class)
+library(factoextra)
+library(caret)
+library(tidyverse)
+library(QFeatures)
+```
+
+## Question
+
+- Chargez l’objet hyperLOPIT2015_se du package pRolocdata.
+- Effectuez une classification des protéines dont la localisation reprise dans la variable markers est “unknown” à l’aide du l’algorithme kNN. Choisissez la valeur du paramètre k à l’aide de la figure ci-dessous, qui reprend l’exactitude de classification pour des k impaires allant de 1 à 49.
+- Justifiez votre choix de k.
+- Visualisez les données avant et après classification à l’aide d’une analyse en composantes principales.
+- Répétez et visualisez la classification en utilisant les classifications avec au moins 75% de voisins concordants.
+- Quels pourcentages de protéines ont été classifiées par localisation sous-cellulaire en tenant compte du pourcentage ci-dessus?
+
+## Answer
+
+### 1. Charger hyperlopit
+
+```{r load data}
+data("hyperLOPIT2015_se")
+hyperLOPIT2015_se |> assay() |> head()
+```
+
+### 1bis. Hyperlopit scaled
+
+Décocher le commentaire si je le veux scalé...
+
+```{r scale}
+# hyperLOPIT2015_se <- scaleTransform(hyperLOPIT2015_se)
+```
+
+
+### 2. Classification knn
+
+Définissons les sets de train et test pour faire le knn.
+
+```{r train and test}
+train_hyperLOPIT2015_se <- hyperLOPIT2015_se[
+  rowData(hyperLOPIT2015_se)$markers != "unknown", 
+]
+dim(train_hyperLOPIT2015_se)
+
+test_hyperLOPIT2015_se <- hyperLOPIT2015_se[
+  rowData(hyperLOPIT2015_se)$markers == "unknown",
+]
+dim(test_hyperLOPIT2015_se)
+```
+
+Effectuons le knn !
+
+```{r knn}
+set.seed(123)
+knn_results <- knn(
+  train = assay(train_hyperLOPIT2015_se),
+  test = assay(test_hyperLOPIT2015_se),
+  cl = rowData(train_hyperLOPIT2015_se)$markers,
+  k = 5,
+  prob = TRUE
+)
+```
+
+Je choisis k = 5, car c'est lui qui, selon la figure, possède la meilleure précision.
+
+### 3. Visualisation en PCA
+
+On va commencer par initialiser des belles couleurs (la dernière doit être gris clair), pour le unknown
+
+```{r palette}
+palette <- c("red", "yellow", "green", "cyan", "blue", 
+             "pink", "purple", "beige", "#008000", "black", 
+             "brown", "orange", "magenta", "turquoise", "#f2f2f2")
+
+class_palette <- c("#E41A1C", "#377EB8", "#238B45", "#FF7F00", "#FFD700",
+         "#333333", "#00CED1", "#A65628", "#F781BF", "#984EA3",
+         "#9ACD32", "#B0C4DE", "#00008A", "#8B795E", "#E0E0E060")
+
+palette <- class_palette
+```
+
+Faisons maintenant la pca.
+
+```{r pca}
+pca_hyperlopit <- prcomp(rbind(assay(train_hyperLOPIT2015_se), 
+                               assay(test_hyperLOPIT2015_se)), 
+                         scale. = TRUE)
+summary(pca_hyperlopit)
+fviz_screeplot(pca_hyperlopit)
+
+fviz_pca_ind(pca_hyperlopit, label = "none", 
+             habillage = c(rowData(train_hyperLOPIT2015_se)$markers, 
+                           rowData(test_hyperLOPIT2015_se)$markers),
+             palette = palette,
+             alpha.ind = 0.5
+)
+```
+
+PC1 explique 48.4% de la variance, PC2 23.9%. A deux, cela fait 72.3%. On distingue
+quelques clusters assez bien définis malgré de la variabilité technique, à l'exception
+du groupe unknown réparti un peu partout
+
+```{r pca classifié}
+fviz_pca_ind(pca_hyperlopit, label = "none", 
+             habillage = c(rowData(train_hyperLOPIT2015_se)$markers, 
+                           as.character(knn_results)),
+             palette = palette)
+```
+
+### 4. Justifier le choix de k (validation croisée)
+
+Créer des folds
+
+```{r folds}
+folds <- createFolds(rowData(train_hyperLOPIT2015_se)$markers)
+folds
+fld <- folds$Fold01
+k <- 5
+```
+
+Let's make our function
+
+```{r function}
+calculate_knn <- function(fld, k) {
+  train <- assay(train_hyperLOPIT2015_se[-fld, ])
+  test <- assay(train_hyperLOPIT2015_se[fld, ])
+  cl <- rowData(train_hyperLOPIT2015_se[-fld])$markers
+  res <- knn(
+    train = train,
+    test = test,
+    cl = cl,
+    k = k
+  )
+  
+  return(sum(res == rowData(train_hyperLOPIT2015_se[fld, ])$markers) / length(res))
+}
+```
+
+Apply our function to determine the best k
+
+```{r apply function}
+res_tibble <- tibble(
+  k = seq(1, 49, 2)
+) |> 
+  rowwise() |> 
+  mutate("acc" = mean(sapply(folds, calculate_knn, k)))
+res_tibble
+
+res_tibble |> 
+  ggplot(aes(x = k, y = acc)) + 
+  geom_line() + 
+  geom_point()
+```
+
+### 5. Répéter visualisation avec que 75% de bons minimum
+
+```{r knn 75 pourcents}
+habillage_75_pourcent <- rep(NA, length(knn_results))
+habillage_75_pourcent[attr(knn_results, "prob") >= 0.75] <- 
+  as.character(knn_results[attr(knn_results, "prob") >= 0.75])
+
+habillage_75_pourcent[attr(knn_results, "prob") < 0.75] <- "unclassified"
+habillage_75_pourcent |> head()
+
+fviz_pca_ind(pca_hyperlopit, label = "none", 
+             habillage = c(rowData(train_hyperLOPIT2015_se)$markers, 
+                           habillage_75_pourcent),
+             palette = palette)
+```
+
+Les protéines non classées sont logiquement celles un peu au milieu de différents clusters.
+
+### 6. Pourcentage de protéines classifiées
+
+```{r pourcentage classifié}
+sum(attr(knn_results, "prob") >= 0.75) / length(knn_results)
+```
+
+83.56 %
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+
