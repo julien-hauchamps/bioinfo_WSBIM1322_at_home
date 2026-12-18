@@ -12,7 +12,7 @@ The rest of the directory is organized more or less the same as in class :
 
 - A __data__ directory.
 - All the scripts done in class are in __scripts__.
-- All the interrogations done in class (and the corrections) are in __interro__. (Note that the interro 8 and its correction are _not_ in that directory, as done by the Professor)
+- All the interrogations done in class (and the corrections) are in __interro__. (Note that the correction of 8 is not in _any_ directory, as done by the Professor in class).
 - I did more things that are not directly related to the class. Don't check it if you don't mind, but it is located in __supplementary_material__.
 
 ## Source
