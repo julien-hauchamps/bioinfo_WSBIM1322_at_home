@@ -1,0 +1,50 @@
+---
+title: "Chapitre 3 - Exercice 1"
+output: pdf_document
+date: "2026-12-18"
+---
+
+## Packages
+
+```{r packages, message=FALSE}
+library(rWSBIM1207)
+library(SummarizedExperiment)
+```
+
+
+## Question
+
+Using the function kem2.tsv from the rWSBIM1207 package, import the count and annotation data into R and use them to create an object of class SummarizedExperiment.
+
+## Answer
+
+### 1. Load data
+
+```{r load data, message=FALSE}
+count <- read.delim(kem2.tsv()[1], row.names = "ref")
+count |> head()
+annotation <- read.delim(kem2.tsv()[2])
+annotation |> head()
+```
+
+### 2. Make it a SummarizedExperiment
+
+```{r make a se}
+# ?SummarizedExperiment
+se <- SummarizedExperiment(assays = list(count),
+                           colData = DataFrame(annotation))
+se
+
+se |> assay() |> head()
+se |> colData()
+```
+
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+
