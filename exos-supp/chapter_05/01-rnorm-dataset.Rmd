@@ -1,0 +1,66 @@
+---
+title: 'Chapitre 5 : Exercice 1'
+output: pdf_document
+date: "2026-11-11"
+---
+
+Note : le premier exercice est uniquement réflexif. Je dirais qu'il faut centrer les data.
+Ils n'ont pas besoin d'être normalisés (mêmes échelles) ni remis à l'échelle (même écart-type). Peut-être que les 2 groupes ont été analysés avec des machines différentes, qui utilisaient une référence différente...
+
+Pour autant qu'un gène puisse être différent entre les deux groupes, il est anormal que toute la distribution soit ainsi décalée
+
+## Packages
+
+```{r packages}
+library(limma)
+```
+
+## Question
+
+Generate a dataset composed of 5000 rows and 6 columns, containing values sampled from a normal distribution N(0, 1). Visualise the samples distributions. Scale and center the data, visualising the samples distributions at each step. Interpret what you see.
+
+## Answer
+
+### 1. Create the data
+
+```{r create data}
+set.seed(123)
+dataset <- matrix(
+  data = rnorm(n = 5000 * 6, mean = 0, sd = 1),
+  ncol = 6
+)
+dimnames(dataset) <- list(paste0("gene", 1:5000), paste0("sample", 1:6))
+dataset |> head()
+```
+
+### 2. Visualize sample distribution
+
+```{r visualize}
+dataset |> boxplot()
+dataset |> plotDensities()
+```
+
+### 3. Center data
+
+```{r center data}
+dataset_centered <- scale(dataset, scale = FALSE)
+dataset_centered |> boxplot()
+dataset_centered |> plotDensities()
+```
+
+### 4. Scale data
+
+```{r scale data}
+dataset_centered_scaled <- scale(dataset_centered, center = FALSE)
+dataset_centered_scaled |> boxplot()
+dataset_centered_scaled |> plotDensities()
+```
+
+Because all data come from the same distribution, with a rather high number of values in each sample, the distributions are already comparable, and the normalization is adding low value...
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+

@@ -1,0 +1,193 @@
+---
+title: "Chapitre 7 - Exercice 8"
+output: pdf_document
+date: "2026-11-19"
+---
+
+## Packages
+
+```{r packages, message = FALSE}
+library(dplyr)
+library(ggplot2)
+```
+
+
+## Context
+
+The following code chunk simulates 100 coin toss from a biased coin.
+
+```{r context 1}
+set.seed(2)
+n <- 100
+p <- 0.59
+flips <- sample(c("H", "T"), size = n,
+                replace = TRUE,
+                prob = c(p, 1 - p))
+```
+
+If the coin were unbiased we expect roughly 50 heads. Let us see how many heads and tails there are.
+
+```{r context 2}
+table(flips)
+```
+
+We calculate the binomial statistic for a number of flips between 0 and 100. This is the binomial density for an unbiased coin.
+
+```{r context 3}
+num_heads <- sum(flips == "H")
+binomial_dens <- 
+  tibble(k = 0:n) |> 
+  mutate(p = dbinom(k, size = n, prob = 0.5))
+```
+
+## Question 1
+
+Write some code to check that the probabilties from the binomial statistic sum to 1.
+
+## Answer 1
+
+```{r sum of 0.5 equals 1}
+binomial_dens |> pull(p) |> sum()
+```
+
+## Question 2
+
+Change the prob argument and show that the probabilities still sum to 1.
+
+## Answer 2
+
+```{r sum of 0.3 equals 1}
+binomial_dens <- binomial_dens |> 
+  mutate(p_0.3 = dbinom(k, size = n, prob = 0.3))
+binomial_dens |> 
+  pull(p_0.3) |> 
+  sum()
+```
+
+## More context
+
+The following code chunk plots the binomial statistic and the number of heads observed is marked in blue.
+
+```{r context 4}
+ggplot(binomial_dens, aes(x = k, y = p)) + 
+  geom_bar(stat = "identity") +
+  geom_vline(xintercept = num_heads)
+```
+
+## Question 3
+
+Change the prob argument above and re-plot the binomial statistic, what do you notice about how the distribution is centered?
+
+## Answer 3
+
+```{r center of distribution}
+ggplot(binomial_dens, aes(x = k, y = p_0.3)) + 
+  geom_bar(stat = "identity") + 
+  geom_vline(xintercept = num_heads)                # The same as geom_col
+```
+
+## Question 4
+
+Now, we set the size of the reject threshold, this is a choice and corresponds to how many false discoveries we are happy to allow.
+
+- Without looking below use the arrange function from dplyr to order the probabilities, smallest first.
+- Looking at the output, what is the most unlikely number of heads to observe?
+- Looking at the output, what is the most likely number of heads to observe?
+
+## Answer 4
+
+```{r most probable result}
+alpha <- 0.05
+
+binomial_dens |> arrange(p)
+```
+
+the less likely to occur is 0 and 100, then 1 and 99 ...
+
+If taken with p = 0.3
+
+```{r most probable result with 0.3}
+binomial_dens |> arrange(p_0.3)
+```
+
+There, it is 100, 99... (met by 0 after a certain time)
+
+## Question 5
+
+What does the following code chunk do?
+
+```{r context question}
+binomial_dens <-
+  arrange(binomial_dens, p) %>%
+  mutate(reject = (cumsum(p) <= alpha))
+```
+
+## Answer 5
+
+I would say it redefines the binomial_dens tibble by : 
+
+- rearranging the rows (least p first)
+- adding a column which records if the probability (cumulated) to have a particular
+result is lower of equals to our threshold (hence the first step to have the good order for the cumsum)
+
+Proof : 
+
+```{r cumsum}
+binomial_dens
+```
+
+## More context
+
+Let us plot the reject region in red
+
+```{r plot it}
+ggplot(binomial_dens) + 
+  geom_bar(aes(x = k, y = p, fill = reject), stat = "identity") + 
+  scale_fill_manual(
+    values = c(`TRUE` = "red", `FALSE` = "#5a5a5a")
+  ) + 
+  geom_vline(xintercept = num_heads, col = "blue") + 
+  theme(legend.position = "none")
+```
+
+## Question 6
+
+- Is there evidence that our coin is biased?
+- Change the size of the reject region to a smaller value, what is our conclusion now?
+
+## Answer 6
+
+Yes, there is evidence, we can reject null hypothesis
+
+```{r another alpha}
+alpha <- 0.01
+binomial_dens <-
+  arrange(binomial_dens, p) %>%
+  mutate(reject = (cumsum(p) <= alpha))
+ggplot(binomial_dens) + 
+  geom_bar(aes(x = k, y = p, fill = reject), stat = "identity") + 
+  scale_fill_manual(
+    values = c(`TRUE` = "red", `FALSE` = "#5a5a5a")
+  ) + 
+  geom_vline(xintercept = num_heads, col = "blue") + 
+  theme(legend.position = "none")
+```
+
+There, the conclusion change. We fail to reject the null hypothesis : the coin 
+cannot be considered as biased
+
+## End word
+
+```{r end word}
+binom.test(x = num_heads, n = n, p = 0.5)
+```
+
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+

@@ -1,0 +1,171 @@
+---
+title: "Interro 2 - visualisation"
+output: pdf_document
+date: "2026-10-05"
+---
+
+# Interlude : les 5 erreurs à ne pas faire
+
+1. Installer les packages
+
+```{r erreur1, eval = FALSE}
+install.packages("tidyverse")
+```
+
+2. View
+
+```{r erreur2, eval = FALSE}
+View()
+```
+
+3.  Documentation (?fonction)
+
+```{r erreur3, eval = FALSE}
+?tidyverse
+```
+
+4. T ou F à la place de True et False
+
+```{r erreur4, eval = FALSE}
+T == TRUE
+F == FALSE
+```
+
+5. Afficher un énorme data.frame sans head
+
+```{r erreur5, eval = FALSE}
+df        # Mauvais
+head(df)  # Bon
+```
+
+
+\pagebreak
+
+# Interro
+
+## Contexte
+
+Un gène souvent surexprimé dans les tumeurs. Quel est son rôle ?
+En labo, je peux faire un KO, mais prend du temps.
+
+On peut, à la place, faire un knockdown, via siRNA, un petit ARN qui cible l'ARNm 
+du gène, le dégrade et du coup diminue l'expression => on peut observer ce qui 
+se passe du coup !
+
+Qu'est-ce qu'on s'attend à voir en utilisant un siRNA ? 
+Diminuer l'expression du gène.
+
+Note : pour qu'un siRNA soit efficace, il faut qu'il cible QUE notre gène d'intérêt !!
+
+## Packages
+
+```{r packages, message = FALSE, warning = FALSE}
+library(tidyverse)
+```
+
+## Question
+
+On s’intéresse au rôle du gène tyrosinase (TYR) dans un contexte tumoral. Pour étudier les effets d’un knock-down (diminution expérimentale de l’expression) de ce gène dans des cellules cancéreuses, nous souhaitons d’abord évaluer l’efficacité d’un siRNA ciblant TYR dans différentes lignées tumorales de mélanome et de cancer du poumon (20 lignées de chaque type). Chaque lignée a été traitée soit avec un siRNA contrôle (CTRL), soit avec le siRNA ciblant TYR (siRNA). L’expression de TYR et du gène de référence GAPDH a ensuite été mesurée. Le fichier TYR_exp.csv  rassemble l’ensemble des données de l’expérience : les lignées cellulaires, les conditions expérimentales ainsi que les niveaux d’expression des gènes TYR et GAPDH.
+
+Pour répondre aux questions créez un fichier R Markdown (.Rmd) et compilez vos réponses au format PDF.
+
+
+
+- Q1/ Visualisez et comparez la distribution de l’expression des gènes TYR et GAPDH dans l’ensemble des lignées tumorale. Réalisez deux figures : l’une avec la fonction boxplot(), l’autre avec ggplot2. Interprétez la figure.
+
+
+- Q2/ Visualisez ensuite l’expression du gène TYR en fonction du traitement (CTRL ou siRNA) et utilisez le faceting pour séparer selon le type tumoral. Interprétez la figure.
+
+
+- Q3/ Bonus : Reprenez la visualisation précédente en y montrant les deux gènes TYR et GAPDH , afin de comparer simultanément l’expression des deux gènes en fonction du traitement et du type tumoral. Interprétez la figure.
+
+## Answer
+
+### Q1
+
+```{r load and inspect data}
+data <- read.csv2("../data/TYR_exp.csv")
+data |> head()
+data |> str()
+```
+
+```{r visualise1}
+boxplot(data$TYR, data$GAPDH)    # Mettre la légende ?
+```
+
+Mettons tout cela en format long pour travailler plus proprement.
+
+```{r long}
+data_long <- data |> 
+  pivot_longer(
+    cols = c(TYR, GAPDH),
+    names_to = "gene", 
+    values_to = "expression"
+  )
+data_long
+```
+
+Visualiser
+
+```{r visualise2}
+boxplot(data_long$expression ~ data_long$gene)
+
+data_long |> 
+  ggplot(aes(
+    x = gene,
+    y = expression
+  )) + 
+  geom_boxplot()
+```
+
+Interprétation : 
+
+- Le niveau d'expression GAPDH semble constant à travers les différents échantillons, et toujours élevé.
+- Le niveau d'expression de la TYR semble lui beaucoup plus variable, et au moins la moitié des échantillons présente un faible niveau d'expression.
+
+### Q2
+
+```{r q2}
+data_long |> 
+  filter(gene == "TYR") |> 
+  ggplot(aes(
+    x = treatment,
+    y = expression
+  )) + 
+  geom_boxplot() + 
+  facet_wrap(~ cancer_type)
+```
+
+Interprétation : 
+
+- Le niveau d'expression de la tyrosinase dans le poumon est faible pour des cellules tumorales normales, et le siRNA n'a que peu d'effet sur cette expression.
+- Dans le mélanome, le niveau d'expression basal de la tyrosinale est élevé, et le siRNA permet de réduire drastiquement ce niveau d'expression. (+ outliers !!).
+
+### Q3
+
+```{r q3}
+data_long |> 
+  ggplot(aes(
+    x = treatment,
+    y = expression,
+    colour = gene
+  )) + 
+  geom_boxplot() + 
+  facet_wrap(~ cancer_type)
+```
+
+Interprétation
+
+- Par rapport à l"expérience précédente, le gène de la GAPDH est très exprimé dans ces cellules tumorales de poumon. Le siRNA n'a pas d'influence sur son niveau d'expression. On est donc spécifique.
+
+- Dans le mélanome, la GAPDH ne voit pas non plus son niveau d'expression affecté par rapport au groupe contrôle, alors que le niveau d'expression de tyrosinase, lui, change. Cela tend à prouver que le siRNA agit de manière spécifique sur ce gène de tyrosinase. Son niveau d'expression est par ailleurs similaire (et donc élevé) à celui des cellules tumorales du poumon
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+
+

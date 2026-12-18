@@ -1,0 +1,200 @@
+---
+title: "Correction interro 8"
+output: pdf_document
+date: "2026-12-14"
+---
+
+## Tips
+
+/!\ Dans un Rmd, la racine pour trouver un fichier est l'endroit du Rmd.
+Contrairement à un script, où la racine est l'endroit du _projet_.
+Le plus simple alors : enregistrer le rmd à la racine du projet...
+
+Venir 30  minutes avant l'examen pour lancer le rmd, et charger tinytex.
+
+## Charger les données
+
+```{r, message = FALSE}
+# BiocManager::install("pRolocdata")
+library(pRolocdata)
+library(SummarizedExperiment)
+library(factoextra)
+library(class)
+
+data("hyperLOPIT2015_se")
+hyperLOPIT2015_se
+
+assay(hyperLOPIT2015_se) |> head()
+rowData(hyperLOPIT2015_se) |> head()
+
+rowData(hyperLOPIT2015_se)$markers |> head()
+
+table(rowData(hyperLOPIT2015_se)$markers)
+colData(hyperLOPIT2015_se)
+```
+
+Attention, ne JAMAIS laisser un install sur un rmd.
+
+5032 lignes, 20 colonnes.
+
+Jeu de données : spectrométrie spatiale à la suite d'un fractionnement subcellulaire.
+Chaque phase : ils ont fait des spectro de masse.
+
+Sur les 5000 lignes, il y en a 4000 pourlesquels j'ai pas d'info...
+
+Scaler les données ? Ce sera clair. Soit il nous dira que c'est déjà fait, soit il nous
+demandera de visualiser et de décider. Ici, cela a en fait déjà été fait. On peut le refaire
+ou non. (et visualiser)
+
+```{r}
+# scaling ?
+
+assay(hyperLOPIT2015_se) |> head()
+
+# PCA
+pca <- prcomp(assay(hyperLOPIT2015_se), scale. = FALSE)               # On peut choisir
+
+fviz_pca_ind(pca, geom = "point", habillage = rowData(hyperLOPIT2015_se)$markers)
+```
+
+Je peux faire une pca. Comme les protéines sont en lignes, c'est cela qu'on va afficher.
+Parfait, c'est ce que l'on veut !
+
+La question : sur base des protéines connues : faire un modèle de classification pour trouver
+la localisation de nos protéines inconnues
+
+2 exemples de classification : 
+
+- sur base des échantillons (groupe, grade de cancer...)
+- sur base des gènes : localisation...
+
+Q : Si on scale pca, on doit scale knn ?
+
+# classification  knn
+
+```{r}
+unl <- rowData(hyperLOPIT2015_se)$markers == "unknown"
+lab <- rowData(hyperLOPIT2015_se)$markers != "unknown"
+
+table(lab)
+
+
+Xl <- assay(hyperLOPIT2015_se)[lab, ]
+Xu <- assay(hyperLOPIT2015_se)[unl, ]
+Yl <- rowData(hyperLOPIT2015_se)$markers[lab]
+
+dim(Xl)
+dim(Xu)
+dim(Yl)
+
+res <- knn(train = Xl,
+    test = Xu,
+    cl = Yl,
+    k = 5
+    )
+length(res)
+table(res)
+```
+
+Xl pour "matrice quantitative labeled"
+Xu pour "matrice quantitative unlabeled"
+
+Note : c'est assez intéressant d'expliciter cela en variable je pense.
+
+Toujours vérifier les dimensions !
+
+Justifier le choix de k = 5, car c'est le maximum sur la courbe (ici, pas besoin
+de faire de la validation croisée).
+
+## PCA après classification
+
+Bonne manière de travailler : stocker les résultats de classification quelque part. Ici, dans le rowData.
+Mais pas évident ! 
+D'abord, je crée une nouvelle colonne "knnRes", copie du markers.
+
+```{r}
+rowData(hyperLOPIT2015_se)$knnRes <- rowData(hyperLOPIT2015_se)$markers
+rowData(hyperLOPIT2015_se) |> head()
+```
+
+Ensuite, je subset les unlabeled, et je les remplace par le résultat knn
+
+```{r}
+rowData(hyperLOPIT2015_se)$knnRes[unl] <- res
+rowData(hyperLOPIT2015_se)$knnRes[unl] |> head()
+```
+
+MAIS j'ai un chiffre... Pourquoi ? Car res est un facteur (pas un character, car pas de guillemets.)
+
+```{r}
+as.integer(res) |> head()
+class(rowData(hyperLOPIT2015_se)$knnRes)     # Il faut un character
+rowData(hyperLOPIT2015_se)$knnRes |> head()           # On a des guillemets
+```
+
+Alors je dois faire as.character
+
+```{r}
+rowData(hyperLOPIT2015_se)$knnRes[unl] <- as.character(res)
+rowData(hyperLOPIT2015_se)$knnRes |> head()
+```
+
+## Visualisation
+
+```{r}
+# Avant classification
+fviz_pca_ind(pca, geom = "point", habillage = rowData(hyperLOPIT2015_se)$markers)
+
+# Après classification
+
+fviz_pca_ind(pca, geom = "point", habillage = rowData(hyperLOPIT2015_se)$knnRes)
+```
+
+Interprétation : on voit bien des clusters !
+
+## 75%
+
+```{r}
+res2 <- knn(train = Xl,
+            test = Xu,
+            cl = Yl,
+            k = 5,
+            prob = TRUE)
+
+res2[1]
+length(res2)
+attr(res2, "prob") |> head()
+
+res3 <- as.character(res2)           # On peut bidouiller res3 en gardant res2
+
+res3[attr(res2, "prob") < 0.75] <- "unknown"
+res3 |> head()
+
+table(res3)                     # 675 non classés
+```
+
+On veut garder celles plus petit que 0.75
+
+Même tip : ajouter ces résultats dans le rowData
+
+```{r}
+rowData(hyperLOPIT2015_se)$knnRes75 <- rowData(hyperLOPIT2015_se)$markers
+rowData(hyperLOPIT2015_se)$knnRes75[unl] <- res3
+rowData(hyperLOPIT2015_se)[, c("markers", "knnRes", "knnRes75")] |> head()
+```
+
+Visualisation
+
+```{r}
+fviz_pca_ind(pca, geom = "point", habillage = rowData(hyperLOPIT2015_se)$knnRes75)
+```
+
+Ce sont les protéines entre les différents clusters qui sont uncertaines.
+
+Pourcentage (PAR LOCALISATION SOUS CELLULAIRE !!!)
+
+```{r}
+table(rowData(hyperLOPIT2015_se)$knnRes75)/sum(unl)
+```
+
+

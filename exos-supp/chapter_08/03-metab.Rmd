@@ -1,0 +1,85 @@
+---
+title: "Exercice 3 - Chapitre 8"
+output: pdf_document
+date: "2026-12-03"
+---
+
+## Packages
+
+```{r packages, message = FALSE}
+library(rWSBIM1322)
+library(factoextra)
+```
+
+## Question
+
+Load the metab1 data from the rWSBIM1322 package (version >= 0.1.10) and perform a PCA analysis on the samples. These data represent mass spectrometry-based metabolomics data. Do the samples seem to be randomly placed? Do you notice any structure explained by the labels?
+
+## Answer
+
+### 1. Load and analyse data
+
+```{r load data}
+data("metab1")
+metab1 |> class()
+metab1 |> dim()
+metab1 |> rownames() |> head()
+metab1 |> colnames()
+```
+
+Samples are in the column
+
+```{r analyze distributions}
+summary(metab1)
+metab1 |> boxplot()
+```
+
+Need to log-transform.
+
+### 2. Log transform and normalize
+
+```{r log_transform}
+sum(metab1 == 0)                 # A lot of zeros, I will do +1
+metab1_trans <- log2(metab1 + 1)
+metab1_trans |> boxplot()
+
+metab1_trans_norm <- metab1_trans |> scale()
+metab1_trans_norm |> boxplot()
+```
+
+### 3. Define samples groups
+
+```{r groups}
+groups <- c(rep("ko", 6), rep("wt", 6))
+groups
+```
+
+### 4. PCA on samples
+
+```{r pca}
+pca_metab1 <- prcomp(t(metab1), scale. = TRUE)
+pca_metab1 |> summary()
+
+pca_metab1 |> fviz_screeplot()
+pca_metab1 |> fviz_pca_ind(habillage = groups)
+
+```
+
+La PC1 explique 43.7% de la variance, et la PC2 15.4%. A deux, il s'agit de 59.1 % de la variance.
+
+Conclusion ici : Il y a une variabilité technique importante entre les différents essais, que ce soit pour le wt ou le ko. Au final, il n'y a pas de claire démarcation entre les deux différents groupes.
+
+```{r biplot}
+fviz_pca_biplot(pca_metab1)
+```
+
+Doonne pas énormément d'infos...
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+
