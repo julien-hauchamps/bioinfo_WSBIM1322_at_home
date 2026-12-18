@@ -1,0 +1,116 @@
+---
+title: "Exercice 1 - Chapitre 9"
+output: pdf_document
+date: "2026-12-03"
+---
+
+## Packages
+
+```{r packages, message = FALSE}
+library(rWSBIM1322)
+library(bioDist)
+library(tidyverse)
+library(limma)
+```
+
+
+## Question
+
+- Load the small g3 data set that provides expression profiles of genes 1 to 3 in samples 1 to 5 and visualise these.
+- Compute and compare the distances between the genes using the Euclidean and correlation distances (these can be calculated, for example, with the euc and cor.dist from the bioDist package). Interpret these distances based on the visualisation above.
+- Compare the effect of scaling on these distances. Visualise the scaled and unscaled profiles to help interpret the distances.
+
+## Answer
+
+### 1. Load data and visualize it
+
+```{r load data}
+data("g3")
+g3 |> class()
+g3
+
+g3 |> boxplot()
+g3 |> t() |> boxplot()
+g3 |> t() |> plotDensities()
+
+g3 |> 
+  as.data.frame() |> 
+  rownames_to_column("gene") |> 
+  as_tibble() |> 
+  pivot_longer(
+    cols = -gene,
+    names_to = "sample",
+    values_to = "exp"
+  ) |> 
+  ggplot(
+    aes(
+      x = sample,
+      y = exp,
+      group = gene,
+      colour = gene
+    )
+  ) + 
+  geom_line() + 
+  geom_point(alpha = 0.5)
+```
+
+### 2. Calculate distances
+
+```{r euclidian distances}
+euc(g3)
+dist(g3)
+```
+
+The euclidian distance from bioDist is the same to dist from stats (but less flexible, thus
+more explicit).
+The euclidian shows that gene 1 and 3 are more similar in term of values across the samples,
+while gene 2 is more distant to them, but a little closer to gene 1
+
+```{r cor distances}
+cor.dist(g3)
+```
+
+Here, we have something different. We can observe that gene 1 and 2 are correlated, which means, they are parallel in the line plot (or present the same distribution, but centered differently). In that sense, they are perfectly correlated, hence similar. Gene 3 however, is a bit different from both
+
+### 3. Effect of scaling
+
+```{r scaled}
+g3_scale <- g3 |> t() |> scale()
+
+g3_scale |> 
+  t() |> 
+  as.data.frame() |> 
+  rownames_to_column("gene") |> 
+  as_tibble() |> 
+  pivot_longer(
+    cols = -gene,
+    names_to = "sample",
+    values_to = "exp"
+  ) |> 
+  ggplot(
+    aes(
+      x = sample,
+      y = exp,
+      group = gene,
+      colour = gene
+    )
+  ) + 
+  geom_line(alpha = 0.3) + 
+  geom_point(alpha = 0.5)
+
+g3_scale |> plotDensities()
+g3_scale |> t() |> euc()
+g3_scale |> t() |> cor.dist()
+```
+
+When we scale, the gene 1 and 2 become centered and thus overlap perfectly. It means
+that both their cor.dist and euclidian distances will be 0. Note that for gene3, he has now the same euclidian distances with gene 1 and 2, because they overlap, and the cor.dist with them hasn't changed.
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+

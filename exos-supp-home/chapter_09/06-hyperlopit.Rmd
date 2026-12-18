@@ -1,0 +1,97 @@
+---
+title: "Chapitre 9 - Exercice 6"
+output: pdf_document
+date: "2026-12-13"
+---
+
+## Packages
+
+```{r packages, message = FALSE}
+library(pRolocdata)
+library(SummarizedExperiment)
+library(tidyverse)
+```
+
+## Question
+
+Using the hyperLOPIT2015_se data from the pRolocdata package:
+
+- Filter out all features that have an unknown under the feature variable markers.
+- Then, for all the marker classes (organelles), calculate an average profile by computing the mean value for each column.
+- Perform a hierarchical clustering showing the relation between the average marker profiles, such as shown below.
+
+## Answer
+
+### 1. Load data and filter it out
+
+```{r load data}
+data("hyperLOPIT2015_se")
+hyperLOPIT2015_se_no_unknown <- hyperLOPIT2015_se[
+  rowData(hyperLOPIT2015_se)$markers != "unknown",
+]
+
+hyperLOPIT2015_se_no_unknown
+```
+
+### 2. Compute a mean value
+
+First, we need to create 2 tables...
+
+```{r 2 tables} 
+organelles_info <- rowData(hyperLOPIT2015_se_no_unknown) |> 
+  as.data.frame() |> 
+  rownames_to_column("protein_name") |> 
+  select(protein_name, markers)
+
+organelles_info |> head()
+dim(organelles_info)
+
+quantitative_info <- assay(hyperLOPIT2015_se_no_unknown) |> 
+  as.data.frame() |> 
+  rownames_to_column("protein_name")
+
+quantitative_info |> head()
+dim(quantitative_info)
+```
+
+And then join them
+
+```{r join}
+hyperlopit_fused <- full_join(quantitative_info, organelles_info)
+hyperlopit_fused |> head()
+hyperlopit_fused |> dim()
+```
+
+OK It works. Let'us calculate the mean
+
+```{r mean calculation}
+data_to_cluster <- hyperlopit_fused |> 
+  pivot_longer(
+    cols = -c(protein_name, markers),
+    names_to = "sample",
+    values_to = "exp"
+  ) |> 
+  group_by(markers, sample) |> 
+  summarize(mean = mean(exp))
+data_to_cluster_wide <- data_to_cluster |> pivot_wider(
+  names_from = sample,
+  values_from = mean
+)
+```
+
+### 3. Hierarchal clustering
+
+```{r clustering, fig.height=10, fig.width=10}
+d <- dist(column_to_rownames(data_to_cluster_wide, var = "markers"))
+hcl <- hclust(d)
+hcl |> plot()
+```
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+

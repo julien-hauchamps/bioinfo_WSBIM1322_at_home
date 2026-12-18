@@ -1,0 +1,191 @@
+---
+title: "Chapitre 4 - Exercice 2"
+output: pdf_document
+date: "2026-11-08"
+---
+
+## Packages
+
+```{r packages, message=FALSE}
+library(Biostrings)
+library(rWSBIM1322)
+library(stringr)
+```
+
+## Question
+
+Load the file into R. Beware though that these are protein sequences, composed of amino acids. Read the ?readDNAStringSet manual page to find a more appropriate function. How many sequences are there? What’s the average. max and min length of the proteins?
+
+## Answer 1
+
+### 1. Load data
+
+```{r load data}
+human_proteome <- readAAStringSet("uniprotkb_reviewed_true_AND_model_organ_2026_11_08.fasta.gz")
+human_proteome
+```
+
+### 2. Number of sequences
+
+```{r number of sequences}
+length(human_proteome)
+```
+
+### 3. Average, max and min length of the proteins
+
+```{r calculations}
+prot_length <- width(human_proteome)  # Method found in ?XStringSet
+prot_length |> head()
+
+mean(prot_length)  # Average
+min(prot_length)   # Min
+max(prot_length)   # Max
+
+human_proteome[which(prot_length == max(prot_length))] |> 
+  names()        # Bonus : biggest of the largest protein
+```
+
+Note that "which" is optional :
+
+```{r no which}
+human_proteome[prot_length == max(prot_length)]
+```
+
+## Question 2
+
+Load the up_selected data from the rWSBIM1322 data (version 0.1.1 or later) and use it to create a subset of the object created above. To to so, you will need to match the protein identifiers from that vector and the names of the AAStringSet above.
+
+## Answer 2
+
+### 1. Load data
+
+```{r load up_selected}
+data("up_selected")
+up_selected |> head()
+```
+
+### 2. Inspect up_selected : we have 168 problematic values that contains a "-".
+
+```{r inspect up_selected}
+length(up_selected)
+nchar(up_selected) |> table()
+problematic_values <- grepv(
+  pattern = "-",
+  x = up_selected
+)
+
+problematic_values |> head()
+problematic_values |> length()
+
+up_selected_corrected <- sub(
+  pattern = paste(paste0("-", 1:10), collapse = "|"),
+  replacement = "",
+  up_selected
+)
+
+up_selected |> tail(10)
+up_selected_corrected |> tail(10)
+
+up_selected_corrected |> unique() |> length()
+```
+
+We lost 5 variables, because some proteins where different only with the "-x"...
+
+But it does not matter because the human proteome doesn't see the distinction anyway.
+
+```{r proof that it does not matter}
+duplicates <- up_selected_corrected[duplicated(up_selected_corrected)]
+grepv(
+  pattern = paste(duplicates, collapse = "|"),  # 10 entries, 2 duplicates each time ...
+  up_selected
+)
+
+grepv(
+  pattern = paste(duplicates, collapse = "|"),  # ... But only 5 found proteins !
+  names(human_proteome)
+)
+```
+
+### 3. Subset the human proteome
+
+```{r subset human proteome}
+index_to_subset <- grepv(
+  pattern = paste(up_selected_corrected, collapse = "|"),
+  x = names(human_proteome)
+)
+
+subsetted_human_proteome <- human_proteome[index_to_subset]
+subsetted_human_proteome
+```
+
+## Question 3
+
+Among the proteins of interest (that where also found in the original data), how many match the following patterns: DDVF, DEVF EDVF or EEVF? Do you consider this to be a high number?
+
+The identification of patterns in sequences (not specifically biological sequences) is called pattern matching, which defines a whole syntax to define patterns. In particular, it is possible to define letter D or E as [DE]. To find the pattern of interest, use the str_detect function from the stringr package.
+
+## Answer 3
+
+1. Subset with the patterns D/ED/EVF
+
+```{r match the pattern}
+version_str_detect <- subsetted_human_proteome[
+  str_detect(
+    string = as.character(subsetted_human_proteome),
+    pattern = "[DE][DE]VF"
+  )
+]
+version_str_detect
+
+version_grepl <- subsetted_human_proteome[
+  grepl(
+    pattern = "[DE][DE]VF",
+    x= as.character(subsetted_human_proteome)
+  )
+]
+version_grepl
+
+all.equal(version_str_detect, version_grepl)
+```
+
+### 2. Determine number of proteins matching the pattern
+
+```{r number}
+version_grepl |> length()
+```
+
+Is this a lot ? Compare 41 / 644 with the probability of having it random (4 / 20^4)
+
+```{r}
+41/644
+4/(20^4)
+```
+
+Yes, it is
+
+## Question 4
+
+To assess if there is an overrepresentation of that pattern in the sequences of interest, repeat the calculation on all the other proteins.
+
+## Answer 4
+
+```{r}
+human_proteome[
+  grepl(
+    pattern = "[DE][DE]VF",
+    x= as.character(human_proteome)
+  )
+]
+
+519/length(human_proteome)
+```
+
+The representation in this subset is 3 times higher than in the general proteome. 
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
