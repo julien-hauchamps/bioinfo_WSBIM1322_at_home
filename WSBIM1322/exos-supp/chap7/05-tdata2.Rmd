@@ -1,0 +1,77 @@
+---
+title: "Chapitre 7 - Exercice 5"
+output: pdf_document
+date: "2026-11-19"
+---
+
+## Packages
+
+```{r packages, message = FALSE}
+library(rWSBIM1322)
+```
+
+## Question
+
+Load the tdata2 dataset from the rWSBIM1322 package. These data represent the measurement of an inflammation biomarker in the blood of 15 patients, before and after treatment for a acute liver inflammation. Visualise the data and run a test to verify if the treatment has had an effect or not.
+
+## Answer
+
+### Load and inspect data
+
+```{r load data}
+data("tdata2")
+tdata2
+```
+
+It seems to be a paired test, the same patient, before and after a treatment
+
+### Visualize
+
+```{r visualize boxplot}
+tdata2 |> boxplot()
+```
+
+This is interesting, especially if it were not a paired test. What we can also do is
+
+```{r}
+diff <- tdata2[, "after"] - tdata2[, "before"]
+diff
+diff |> hist()
+```
+
+Here, we have an histogram of the true variable of interest : the different between
+before and after the take of the drug. It seems that the medication slightly
+helps to reduce the inflammation biomarker, but a lot of them is near 0. We will
+have to run a test !
+
+(Posteriori : in fact, because all the difference is on the same side, it is
+highly probable that the treatment has had an effect !!)
+
+### Run the test
+
+We can do either
+
+```{r}
+t.test(tdata2[, "before"], tdata2[, "after"], paired = TRUE)$p.val
+```
+
+OR
+
+```{r}
+t.test(diff, mu = 0)$p.val
+```
+
+The same p-value is given, because what does the paired t-test is to evaluate
+if the difference == 0
+
+Here, the p-value is 0.0002035 < 0.05 => We can reject the null hypothesis
+and conclude that the treatment indeed has had an effect on the inflammation biomarker.
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+

@@ -1,0 +1,70 @@
+---
+title: "Exercice2 - chap2"
+output: pdf_document
+date: "2026-10-01"
+---
+
+## Packages
+
+```{r packages, message=FALSE}
+library(rWSBIM1322)
+library(tidyverse)
+```
+
+## Question 1
+
+Write a function named (gg)plot_probe_sets that takes two probe sets and the hiiragi2013df1 data (from the rWSBIM1322 package) as input and produces a scatterplot. Your function should test if the provided probe sets are valid before producing the plot and inform otherwise. Below are some example outputs.
+
+## Answer 1
+
+### Base R
+
+Définition de la fonction
+
+```{r def_function}
+plot_prob_sets <- function(x, y, data) {
+  plot(data[c(x, y)])
+}
+```
+
+Utilisation de la fonction
+
+```{r test_function}
+plot_prob_sets("X1426642_at", "X1420085_at", data = hiiragi2013df1)
+```
+
+### Ggplot
+
+Définition de la fonction
+
+```{r def_function_2}
+ggplot_prob_sets <- function(x, y, data) {
+  ggplot(
+    data = data,
+    mapping = aes(
+      x = data[, x],
+      y = data[, y]
+      )) + 
+    geom_point() + 
+    labs(
+      x = x,
+      y = y
+    )
+}
+```
+
+Utilisation de la fonction
+
+```{r test_function_2}
+ggplot_prob_sets("X1426642_at", "X1420085_at", data = hiiragi2013df1)
+```
+
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+
