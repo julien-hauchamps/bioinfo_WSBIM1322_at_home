@@ -81,7 +81,7 @@ p1_bis <- fviz_pca_ind(
   palette = cls,
   title = "PCA sans prédiction, normal")
 
-# p1 / p1_bis          # Ils sont juste retournés l'un par rapport à l'autre
+p1 / p1_bis          # Ils sont juste retournés l'un par rapport à l'autre
 
 
 
@@ -93,7 +93,13 @@ p2 <- fviz_pca_ind(
   palette = cls,
   title = "PCA avec prédiction, via rbind")
 
-# p1 / p2
+p1 / p2
+```
+
+#### 4. How many classified in each category
+
+```{r classified in each category}
+pred |> table()
 ```
 
 
