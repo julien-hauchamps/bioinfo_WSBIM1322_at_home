@@ -4,12 +4,12 @@ output: pdf_document
 date: "2026-12-19"
 ---
 
-## Intro
+## 1. Intro
 
 Ceci est une fiche récapitulative du package "GenomicRanges", et des fonctions
 que nous serons amenés à utiliser dans le cadre du cours du bioinfo WSBIM1322.
 
-## But du package
+## 2. But du package
 
 A quoi sert le package GenomicRanges ? Dans notre utilisation, il servira surtout 
 à décrire des données chromosomiques des gènes d'intérêt. Imaginez que vous avez 
@@ -64,7 +64,21 @@ du chromosome 2.
 et un gène peut être situé sur l'un ou l'autre brin (désigné + et - par convention).
 Par exemple, le gène 1 est situé sur le brin "+" du chromosome 2.
 
-## Charger le package
+De là, on peut se poser 2 questions : 
+
+- Puisque ces informations concernent les gènes, pourquoi ne figurent-elles pas
+dans le __rowData()__ ?
+- Quel est le lien entre tout cela et le package GenomicRanges ??
+
+La réponse aux deux questions : le __rowRanges()__ est un objet de classe 
+GenomicRanges, contrairement au __rowData()__ et __colData()__ qui sont des DataFrames.
+L'intérêt est que la structure sera toujours la même (avec __seqnames__, 
+__ranges__, __strand__), d'où on le garde dans un objet séparé !
+
+Maintenant que nous avons une idée de l'intérêt du package, regardons le 
+un peu plus en détail.
+
+## 3. Charger le package
 
 Commençons par charger le package : 
 
@@ -77,6 +91,100 @@ Si vous ne l'avez pas installé, vous pouvez le faire par :
 ```{r installer, eval=FALSE}
 BiocManager::install("GenomicRanges")
 ```
+
+## 4. Objet GenomicRanges sans le Summarize Experiment
+
+Dans l'exemple de l'introduction, j'ai expliqué que le __rowRanges()__ d'un 
+Summarized Experiment était un objet de classe GenomicRanges. Cependant, les 
+objets GenomicRanges ne doivent pas toujours être associées à un 
+Summarized Experiment ! 
+
+Regardons déjà comment analyser un objet GenomicRanges seul, et comment en créer un.
+
+### Analyser un objet GRanges
+
+Imaginons que nous avons l'objet GRanges suivant : 
+
+```{r creer granges, echo=FALSE}
+granges_1 <- GRanges(
+  seqnames = c("1", "2", "3", "X"),
+  ranges = IRanges(c(500, 1400, 3000, 50000),
+                   c(1000, 2400, 6000, 65450)),
+  strand = c("+", "-", "+", "+")
+)
+granges_1
+```
+
+Je montrerai après comment créer cet objet, mais regardons un peu à quoi il 
+ressemble.
+
+Il s'agit d'un tableau contenant 4 lignes (pour 4 gènes par exemple) 
+et 3 colonnes : 
+
+- __seqnames__ est un objet de type "Rle" (vous pouvez considérer que c'est des
+character ici), et contient le nom du chromosome de la séquence
+- __ranges__ contient les nucléotides du chromosome concerné par le gène. 
+Par exemple, le gène de la première ligne est situé entre les positions 500 et 
+1000 du premier chromosome. 
+On voit donc qu'il enregistre à la fois le début et la fin de la position du gène. Pour enregistrer cela, on a besoin d'un type d'objet spécial : il s'agit d'un objet "IRanges", spécialisé pour comprendre les régions nucléotidiques. _Note : (on y revient plus tard)_
+- __strand__ est un objet "Rle" (comme seqnames), et indique si le gène est situé
+sur le brin + ou le brin - (voir intro). Si on ne sait pas, on peut mettre *.
+
+### Objet IRanges
+
+Puisque la colonne ranges de l'objet GRanges est de type "IRanges", 
+attardons nous un peu sur ce qu'est un objet IRanges.
+
+En voilà un : 
+
+```{r objet IRanges}
+iranges_0 <- IRanges(start = 100, end = 300)
+iranges_0
+```
+
+Un objet IRanges est constitué de 3 parties : 
+
+- un nucléotide de début "start"
+- un nucléotide de fin "end"
+- une largeur, c'est-à-dire le nombre de nucléotides dont la séquence est 
+constituée. Ici, il s'agit de 100 à 300 inclus, ce qui fait 201 nucléotides.
+
+
+Pour créer un objet IRanges, on utilise la fonction __IRanges()__.
+On peut le créer en spécifiant soit le début et la fin, soit le début et la largeur,
+ou bien même la largeur et la fin : 
+
+```{r}
+iranges_1 <- IRanges(
+  start = 134,
+  end = 256
+)                                       # Le début et la fin
+iranges_1
+
+iranges_2 <- IRanges(
+  start = 652,
+  width = 728
+)                                       # Le début et la largeur
+iranges_2
+
+iranges_3 <- IRanges(
+  end = 554,
+  width = 312
+)                                       # La fin et la largeur
+iranges_3
+```
+
+On peut aussi créer un objet IRanges qui contient plusieurs séquences d'un coup.
+Pour cela, on doit mettre un vecteur de même taille (ici 4) aux différents arguments : 
+
+```{r multiple iranges}
+iranges_4 <- IRanges(
+  start = c(245, 446, 325, 635),
+  end = c(2345, 4547, 3564, 8753)
+)
+iranges_4
+```
+
 
 \pagebreak
 
