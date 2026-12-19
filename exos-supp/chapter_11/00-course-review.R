@@ -4,6 +4,7 @@
 #'date: "2026-12-13"
 #'---
 
+#+ packages, message=FALSE
 library(pRolocdata)
 library(SummarizedExperiment)
 library(bioDist)
