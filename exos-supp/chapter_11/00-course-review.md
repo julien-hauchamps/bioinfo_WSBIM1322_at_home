@@ -130,3 +130,204 @@ g3 |>
 ```
 
 ![](00-course-review_files/figure-gfm/unnamed-chunk-3-5.png)<!-- -->
+
+Intersections
+
+``` r
+library(Vennerable)
+# BiocManager::install("js229/Vennerable")
+
+set.seed(123)
+feat_list <- replicate(
+  n = 3, 
+  expr = sample(
+    x = rownames(mulvey2015norm_se),
+    size = 555),
+  simplify = FALSE                          # Makes a list instead of a vector
+)
+
+names(feat_list) <- letters[1:3]
+
+v <- Venn(feat_list)
+v
+```
+
+    ## A Venn object on 3 sets named
+    ## a,b,c 
+    ## 000 100 010 110 001 101 011 111 
+    ##   0 336 317 105 340  82 101  32
+
+``` r
+v@IntersectionSets[2] |> class()
+```
+
+    ## [1] "list"
+
+``` r
+v@IntersectionSets[[2]] |> class()
+```
+
+    ## [1] "character"
+
+``` r
+v@IntersectionSets[[2]] |> length()         # It is the 100, only present in a
+```
+
+    ## [1] 336
+
+``` r
+v |> plot()
+```
+
+![](00-course-review_files/figure-gfm/unnamed-chunk-4-1.png)<!-- -->
+
+UpsetR It takes input from a special table, that can be create from a
+list with fromList
+
+``` r
+library(UpSetR)
+
+fromList(feat_list) |> head()
+```
+
+    ##   a b c
+    ## 1 1 0 1
+    ## 2 1 0 0
+    ## 3 1 1 1
+    ## 4 1 1 0
+    ## 5 1 0 0
+    ## 6 1 1 0
+
+1 appartient à a et b par exemple
+
+``` r
+upset(fromList(feat_list))
+```
+
+![](00-course-review_files/figure-gfm/upset-1.png)<!-- -->
+
+``` r
+upset(fromList(feat_list), order.by = "freq")   # Ne change rien à la représentation de base
+```
+
+![](00-course-review_files/figure-gfm/upset-2.png)<!-- -->
+
+``` r
+upset(fromList(feat_list), order.by = "degree")
+```
+
+![](00-course-review_files/figure-gfm/upset-3.png)<!-- -->
+
+``` r
+upset(fromList(feat_list), order.by = c("degree", "freq"))
+```
+
+![](00-course-review_files/figure-gfm/upset-4.png)<!-- -->
+
+``` r
+upset(fromList(feat_list), sets = c("a", "b"))
+```
+
+![](00-course-review_files/figure-gfm/upset-5.png)<!-- -->
+
+``` r
+upset(fromList(feat_list), group.by = "sets")
+```
+
+![](00-course-review_files/figure-gfm/upset-6.png)<!-- -->
+
+Add an empty intersection
+
+``` r
+upset_d <- fromList(feat_list)
+upset_d$d <- 0
+upset_d[1, "d"] <- 1
+upset_d |> head()
+```
+
+    ##   a b c d
+    ## 1 1 0 1 1
+    ## 2 1 0 0 0
+    ## 3 1 1 1 0
+    ## 4 1 1 0 0
+    ## 5 1 0 0 0
+    ## 6 1 1 0 0
+
+``` r
+upset(upset_d)
+```
+
+![](00-course-review_files/figure-gfm/unnamed-chunk-6-1.png)<!-- -->
+
+``` r
+upset(upset_d, empty.intersections = "on")
+```
+
+![](00-course-review_files/figure-gfm/unnamed-chunk-6-2.png)<!-- -->
+
+Question Generate a bigger dataset containing 10 sets. Try to generate
+Venn and upset diagrams as shown above. When the number of sets become
+larger, the options above, as well as nsets, the number of sets (default
+is 5) and nintersects, the number of intersections (default is 40)
+become useful.
+
+``` r
+mulvey2015norm_se |> dim()
+```
+
+    ## [1] 2337   18
+
+``` r
+set_10 <- replicate(
+  n = 10,
+  expr = sample(
+    x = rownames(mulvey2015norm_se),
+    size = 200
+  ),
+  simplify = FALSE)
+set_10 |> class()
+```
+
+    ## [1] "list"
+
+``` r
+names(set_10) <- letters[1:10]
+```
+
+``` r
+v10 <- Venn(set_10)
+v10 |> plot()
+```
+
+    ## Error in `compute.AWFE()`:
+    ## ! No AWFE diagram of type battle and size 10 known (max 9)
+
+``` r
+upset(fromList(set_10))
+```
+
+![](00-course-review_files/figure-gfm/set10%20diagrams-1.png)<!-- -->
+
+``` r
+upset(fromList(set_10), nsets = 10)          # Il y a 40 intesections
+```
+
+![](00-course-review_files/figure-gfm/set10%20diagrams-2.png)<!-- -->
+
+``` r
+upset(fromList(set_10), nsets = 10, nintersects = 11)
+```
+
+![](00-course-review_files/figure-gfm/set10%20diagrams-3.png)<!-- -->
+
+``` r
+upset(fromList(set_10), nsets = 10, nintersects = 160)  # Et là encore plus
+```
+
+![](00-course-review_files/figure-gfm/set10%20diagrams-4.png)<!-- -->
+
+``` r
+upset(fromList(set_10), nsets = 10, nintersects = 5000, empty.intersections = "on")
+```
+
+![](00-course-review_files/figure-gfm/set10%20diagrams-5.png)<!-- -->
