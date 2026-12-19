@@ -8,6 +8,8 @@ Hello ! This is mainly my repository (= dossier) to store my informations betwee
 
 If you want to see my resolutions of the additionnal exercises, look for __exos_supp__.
 
+There is also a __fiches__ directory (written in French for the sake of clarity). It explains the different packages we saw in that class, and the interesting functions related to them.
+
 The rest of the directory is organized more or less the same as in class : 
 
 - A __data__ directory.

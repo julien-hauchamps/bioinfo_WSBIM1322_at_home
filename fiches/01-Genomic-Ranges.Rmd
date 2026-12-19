@@ -61,7 +61,8 @@ le gène 1 est situé sur le chromosome 2.
 exemple, le gène 1 est situé entre le 1401ème nucléotide et le 2604ème nucléotide
 du chromosome 2.
 - __strand__ représente le brin sur lequel est situé le gène. Il y a 2 brins d'ADN,
-et un gène peut être situé sur l'un ou l'autre brin (désigné + et - par convention)
+et un gène peut être situé sur l'un ou l'autre brin (désigné + et - par convention).
+Par exemple, le gène 1 est situé sur le brin "+" du chromosome 2.
 
 ## Charger le package
 
