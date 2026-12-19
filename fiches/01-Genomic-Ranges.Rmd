@@ -1,0 +1,87 @@
+---
+title: 'Fiche package : GenomicRanges'
+output: pdf_document
+date: "2026-12-19"
+---
+
+## Intro
+
+Ceci est une fiche récapitulative du package "GenomicRanges", et des fonctions
+que nous serons amenés à utiliser dans le cadre du cours du bioinfo WSBIM1322.
+
+## But du package
+
+A quoi sert le package GenomicRanges ? Dans notre utilisation, il servira surtout 
+à décrire des données chromosomiques des gènes d'intérêt. Imaginez que vous avez 
+un Summarized Experiment qui reprend des données d'expression, 
+avec des "samples" en colonnes, et des "genes" en lignes : 
+
+|  | Sample 1 | Sample 2 | ... | Sample 20 |
+| ----------- | ----------- | ---- | ---- | --- |
+| Gene 1 | 10 | 14 | ... | 19 |
+| Gene 2 | 12 | 13 | ... | 13 |
+| ... | ... | ... | ... | 11 |
+| Gene 1000 | 15 | 18 | ... | 17 |
+
+Nous savons déjà qu'on peut avoir des informations sur les colonnes, 
+avec le __colData()__ : 
+
+
+|  | treatment |
+| ---- | ----------- |
+| Sample 1 | treated |
+| Sample 2 | treated |
+| ... | ... |
+| Sample 20 | untreated |
+
+Et sur les lignes avec le __rowData()__ : 
+
+|  | localisation |
+| ---- | ----------- |
+| Gene 1 | nucleus |
+| Gene 2 | mitochondria |
+| ... | ... |
+| Gene 1000 | nucleus |
+
+Ce qui pourrait nous intéresser aussi, c'est d'avoir des informations supplémentaires
+sur les lignes, mais concernant la position précise dans le génome des gènes étudiés !
+
+Ceci pourra être donné par le __rowRanges()__ : 
+
+|  | seqnames | ranges | strand |
+| ----------- | ----------- | ---- | ---- |
+| Gene 1 | 2 | 1401-2604 | + |
+| Gene 2 | 21 | 445253-447692 | - |
+| ... | ... | ... | ... |
+| Gene 1000 | X | 23576-25768 | - |
+
+- __seqnames__ représente le chromosome sur lequel se trouve le gène. Par exemple,
+le gène 1 est situé sur le chromosome 2.
+- __ranges__ représente la position nucléotidique du gène sur le chromosome. Par
+exemple, le gène 1 est situé entre le 1401ème nucléotide et le 2604ème nucléotide
+du chromosome 2.
+- __strand__ représente le brin sur lequel est situé le gène. Il y a 2 brins d'ADN,
+et un gène peut être situé sur l'un ou l'autre brin (désigné + et - par convention)
+
+## Charger le package
+
+Commençons par charger le package : 
+
+```{r charger package, message=FALSE}
+library(GenomicRanges)
+```
+
+Si vous ne l'avez pas installé, vous pouvez le faire par :
+
+```{r installer, eval=FALSE}
+BiocManager::install("GenomicRanges")
+```
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+
