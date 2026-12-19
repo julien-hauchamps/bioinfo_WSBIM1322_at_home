@@ -10,6 +10,9 @@ date: "2026-11-23"
 library(rWSBIM1207)
 library(tidyverse)
 library(factoextra)
+library(SummarizedExperiment)
+library(QFeatures)
+library(limma)
 ```
 
 ## Question
@@ -22,36 +25,46 @@ Using the function kem2.tsv from the rWSBIM1207 package, import the RNA-seq data
 
 ```{r load data}
 kem2.tsv()
-data <- read.table(file = kem2.tsv()[1], sep = "\t", header = TRUE)
+data <- read.table(file = kem2.tsv()[1], sep = "\t", header = TRUE, row.names = "ref")
 annot <- read.table(file = kem2.tsv()[2], sep = "\t", header = TRUE)
 data |> head()
 data |> dim()
 annot
 ```
 
+### 2. Create a se
+
+It will be easier to work if the quantitative data from kem and its annotation are
+merged in a Summarized Experiment.
+
+```{r create se}
+se <- SummarizedExperiment(
+  assays = data,
+  colData = annot
+)
+se |> assay() |> head()
+se |> colData()
+```
+
 We examine 4774 genes for different 16 different conditions.
 All samples derived from jurkat cells, with two types of cell.s and treatment (2 * 2 = 4), each of them done in quadruplicate -> 4 * 4 = 16
 
-### 2. log transform ? normalise ?
+### 3. log transform ? normalise ?
 
 ```{r log norm}
-as.matrix(data[, 2:17]) |> boxplot()  # Need to log-transform
-data_transformed <- log10(as.matrix(data[2:17]) + 1)     # To avoid -Inf
-rownames(data_transformed) <- data[, 1]
-data_transformed |> boxplot()
+se |> assay() |> boxplot()       # Need to log-transform
 
-data_trans_norm <- scale(
-  x = data_transformed, 
-  center = TRUE,
-  scale = TRUE
-)
-data_trans_norm |> boxplot()
+se_transformed <- se |> logTransform(pc = 1)      # Add 1 to the data to avoid -Inf
+se_transformed |> assay() |> boxplot()
+
+se_trans_norm <- scaleTransform(se_transformed)
+se_trans_norm |> assay() |> boxplot()
 ```
 
 ### 3. PCA on samples
 
 ```{r pca}
-pca_kem <- prcomp(t(data_trans_norm), scale. = TRUE)
+pca_kem <- prcomp(t(assay(se_trans_norm)), scale. = TRUE)
 
 summary(pca_kem)
 
@@ -60,26 +73,36 @@ fviz_pca_ind(pca_kem,
              geom = "point")
 ```
 
-ATTENTION A BIEN TRANSPOSER, ET DONC SCALE
+ATTENTION A BIEN TRANSPOSER, ET DONC SCALE. Preuve qu'il faut scale la transposée : 
+
+```{r preuve scale t}
+assay(se_trans_norm) |> t() |> plotDensities()
+assay(se_trans_norm) |> t() |> scale() |> plotDensities()
+```
+
 
 ### 4. Group samples by replicate
 
 ```{r groups}
-A_ctrl <- annot[annot$cell_type == "A" & annot$treatment == "none", "sample_id"]
-A_treat <- annot[annot$cell_type == "A" & annot$treatment == "stimulated", "sample_id"]
-B_ctrl <- annot[annot$cell_type == "B" & annot$treatment == "none", "sample_id"]
-B_treat <- annot[annot$cell_type == "A" & annot$treatment == "stimulated", "sample_id"]
-groups <- sort(rep(1:4, 4))
+se_trans_norm |> colData()
+colData(se_trans_norm)["cell_and_treatment"] <- paste(colData(se_trans_norm)$cell_type,
+                                                      colData(se_trans_norm)$treatment,
+                                                      sep = "_")
+colData(se_trans_norm)
 ```
 
 ### 5. PCA With groups
 
-```{r}
+```{r pca with groups}
 fviz_pca_ind(pca_kem,
              geom = "point",
-             habillage = groups)
+             habillage = colData(se_trans_norm)$cell_and_treatment)
 ```
 
+We can observe a clean separation between the treated and untreated groups, but not really between cell types (especially for the untreated cells).
+Let us note the presence of a clear outsider in group A stimulated.
+
+\pagebreak
 
 ## Session information
 
