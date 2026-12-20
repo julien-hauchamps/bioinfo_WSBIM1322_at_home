@@ -1,0 +1,193 @@
+---
+title: 'Chapitre 12 : Exercice 1'
+output: pdf_document
+date: "2026-12-20"
+---
+
+## Packages
+
+```{r packages, message=FALSE}
+library(rWSBIM1207)
+library(SummarizedExperiment)
+library(tidyverse)
+library(QFeatures)
+library(factoextra)
+```
+
+
+## Question 1
+
+The the RNA-Seq data and sample annotation in the files returned by the rWSBIM1207::kem2.tsv() function. How many genes have been assayed? Describe the experimental design at hand.
+
+## Answer 1
+
+### Load data and transform it into a se
+
+```{r load data}
+assay <- read.delim(kem2.tsv()[1], row.names = "ref")
+assay |> head()
+coldata <- read.delim(kem2.tsv()[2])
+coldata
+
+se_kem <- SummarizedExperiment(
+  assay = assay,
+  colData = coldata
+)
+se_kem
+```
+
+### Analysis of the experimental design
+
+```{r analysis of exp design}
+se_kem |> assay() |> head()
+se_kem |> dim()
+se_kem |> colData()
+```
+
+We have 4774 genes, analyzed across 16 samples. The samples are either cell type
+A or B, and either stimulated or untouched as a treatment
+
+```{r check exp design}
+colData(se_kem) |> 
+  as_tibble() |> 
+  count(cell_type, treatment)
+```
+
+On a des quadriplicats dans chaque groupe.
+
+## Question 2
+
+Print and describe the experimental design.
+
+## Answer 2
+
+Fait plus haut
+
+## Question 3
+
+Before performing log-transformation of the data, check if there are any 0-expression values. Indeed, these would be converted to -Inf after log-transformation. Are there any 0-values in the data. If so, how many are there.
+
+## Answer 3
+
+```{r how many 0}
+(assay(se_kem) == 0) |> sum()
+(assay(se_kem) == 0) |> table()
+```
+
+There are 374 zeros apparently
+
+## Question 4
+
+Add 1 to all expression values, then log-2 transform the expression data. Visualise the distributions of the expression values in each samples before and after transformation.
+
+```{r logtransform}
+se_kem |> assay() |> boxplot()
+se_kem_trans <- se_kem
+
+assay(se_kem_trans) <- log2(assay(se_kem_trans) + 1)
+
+se_kem_trans |> assay() |> boxplot()
+identical(assay(se_kem_trans), assay(logTransform(se_kem, pc = 1)))
+```
+
+On aurait pu le faire en une ligne avec logTransform de QFeatures...
+
+## Question 5
+
+Compute, for each gene, the number of 0-expression values and visualise these as a table showing the number of genes with 0, 1, 2, … zero values.
+
+## Answer 5
+
+We will create a function
+
+```{r create function}
+count_number_of_zeros <- function(gene) {
+  number_of_zeros <- (gene == 0) |> sum()
+  return(number_of_zeros)
+}
+```
+
+Test the function
+
+```{r test function}
+assay(se_kem_trans)[1, ] |> count_number_of_zeros()
+```
+
+Apply function
+
+```{r apply function}
+number_of_zeros <- apply(
+  X = assay(se_kem_trans),
+  MARGIN = 1,
+  FUN = count_number_of_zeros
+)
+
+table(number_of_zeros)
+
+(table(number_of_zeros) * as.numeric(names(table(number_of_zeros)))) |> sum()
+```
+
+And the sum is indeed 374 !!
+
+## Question 6
+
+Visualise and interpret the experiment design (cell type and treatment) using a principal component analyis.
+
+## Answer 6
+
+### PCA without habillage
+
+```{r pca}
+need_to_scale <- FALSE
+pca_se_kem_trans <- prcomp(t(assay(se_kem_trans)), scale. = need_to_scale)
+pca_se_kem_trans |> 
+  fviz_pca_ind(
+    geom = "point")
+```
+
+### Habillage groups
+
+```{r habillage groups}
+colData(se_kem_trans)["cell_and_treatment"] <- paste(
+  colData(se_kem_trans)$cell_type,
+  colData(se_kem_trans)$treatment
+)
+colData(se_kem_trans)
+```
+
+### PCA avec habillage
+
+```{r pca avec habillage}
+pca_se_kem_trans |> 
+  fviz_pca_ind(
+    geom = "point",
+    habillage = colData(se_kem_trans)$cell_and_treatment)
+```
+
+PC1 explains 75.8% of the variance, and PC2 12.7%. Together : 88.5%.
+Despite the fact that there is a little bit of technical variability, we see a clear separation between the stimulated and not stimulated groups.
+In the not stimulated group, we don't see a clear separation between A and B, 
+but it is clearly the case between them in the stimulated group.
+
+We could interpret that there is a reaction to the treatment, and that the reaction
+is different between A and B.
+
+## Question 6
+
+Use a t test to identify the genes that are differentially expressed between the stimulated and non-stimulated samples of cell type A. Visualise the results on a volcano plot.
+
+## Answer 6
+
+```{r}
+
+```
+
+
+\pagebreak
+
+## Session information
+
+```{r si}
+sessionInfo()
+```
+
