@@ -233,7 +233,244 @@ pour le __ranges__.
 
 ## 5. Objet GenomicRanges avec un SummarizedExperiment
 
-## 6. Fonctions intéressantes
+Nous avons vu les objets GenomicRanges seuls, mais là où ils sont vraiment très
+utiles, c'est lorsqu'ils sont également associés à des Summarized Experiment.
+
+Reprenons un Summarized Experiment similaire à celui de l'introduction : 
+
+```{r charger SummarizedExperiment, message=FALSE}
+library(SummarizedExperiment)
+```
+
+```{r creer se presentation, echo=FALSE}
+set.seed(123)
+assay_se <- matrix(data = round(rnorm(2 * 3, 15, 3)) , nrow = 3)
+rownames(assay_se) <- paste("Gene", 1:3, sep = "_")
+colnames(assay_se) <- paste("Sample", 1:2, sep = "_")
+
+rowdata_se <- data.frame(
+  "localisation" = c("nucleus", "mitochondria", "nucleus"),
+  row.names = rownames(assay_se))
+
+coldata_se <- data.frame(
+  "treatment" = c("treated", "untreated"),
+  row.names = colnames(assay_se)
+)
+
+rowranges_se <- GRanges(
+  seqnames = c("3", "3", "6"),
+  ranges = IRanges(
+    start = c(1000, 5344, 6633),
+    end = c(10004, 15245, 15333)
+  ),
+  strand = c("+", "-", "-")
+)
+
+
+names(rowranges_se) <- rownames(assay_se)
+
+# On doit inclure rowData() dans rowRanges()
+
+mcols(rowranges_se) <- rowdata_se
+
+#rowranges_se
+
+se_0 <- SummarizedExperiment(
+  assay = assay_se,
+  colData = coldata_se,
+  rowRanges = rowranges_se
+)
+```
+
+```{r analyser se}
+se_0
+```
+
+Voici un SummarizedExperiment que j'ai créé, et qui contient un rowRanges().
+J'expliquerai plus tard comment en créer un, mais pour le moment, contentons-nous
+de l'analyser...
+
+Un première différence avec un SE classique, c'est que la classe renseignée est
+un "RangedSummarizedExperiment", en plus d'être un simple "SummarizedExperiment" : 
+
+```{r class se_0}
+class(se_0)
+```
+
+Ceci signifie justement que nous avons donné une information supplémentaire 
+concernant la position chromosomique de nos gènes ! Nous le verrons plus loin.
+
+Ce se_0, comme n'importe quel se, contient un __assay__, un __rowData__ 
+et un __colData__ : 
+
+```{r assay col et rowdata de se_0}
+se_0 |> assay()
+se_0 |> rowData()
+se_0 |> colData()
+```
+
+Mais, comme il s'agit d'un RangedSummarizedExperiment, il contient aussi un
+__rowRanges__, qui est un objet de type GRanges !
+
+```{r rowrange de se_0}
+se_0 |> rowRanges()
+```
+
+On retrouve l'organisation classique avec seqnames, ranges et strand... Mais 
+il y a une colonne supplémentaire : "localisation". Il s'agit de la même colonne
+que celle du rowData() !! Et en effet, dès qu'on aura affaire à un 
+RangedSummarizedExperiment, le rowRanges() _devra_ reprendre obligatoirement
+les informations du rowData().
+
+## 6. Créer un objet RangedSummarizedExperiment
+
+Regardons comment créer ces fameux objets RangedSummarizedExperiment !
+
+Pour créer un SummarizedExperiment classique, il faut utiliser la fonction
+__SummarizedExperiment()__ en utilisant comme arguments : 
+
+- __assay__ : une matrice
+- __colData__ : un data.frame par exemple (sera converti en DataFrame)
+- __rowData__ : un data.frame par exemple (sera converti en DataFrame)
+
+```{r creer se}
+assay_1 <- matrix(1:6, nrow = 3)
+dimnames(assay_1) <- list(paste("Gene", 1:3), paste("Sample", 1:2))
+assay_1
+
+rowdata_1 <- data.frame(
+  "localisation" = c("endosome", "cytoplasm", "nucleus"),
+  row.names = rownames(assay_1)
+)
+rowdata_1
+
+coldata_1 <- data.frame(
+  "cell_type" = c("A", "B"),
+  row.names = colnames(assay_1)
+)
+coldata_1
+
+se_1 <- SummarizedExperiment(
+  assay = assay_1,
+  rowData = rowdata_1,
+  colData = coldata_1
+)
+```
+
+Concentrons-nous uniquement sur cette dernière séquence : on utilise la fonction
+SummarizedExperiment avec chacun des arguments (peu importe comment ont été
+créés assay, rowdata ou coldata).
+
+Notre se_1 contient bien toutes les informations nécessaires : 
+
+```{r verifier se_1}
+se_1 |> assay()
+se_1 |> rowData()
+se_1 |> colData()
+```
+
+Mais il n'a pas de __rowRanges__ : 
+
+```{r rowRanges se_1}
+se_1 |> rowRanges()
+```
+
+Imaginons que nous voudrions ajouter l'objet GRanges suivant comme __rowRanges__
+à notre SummarizedExperiment pour en faire un RangedSummarizedExperiment !
+
+```{r objet Granges à ajouter à se_1}
+rowranges_1 <- GRanges(
+  seqnames = c("1", "1", "4"),
+  ranges = IRanges(
+    start = c(3453, 4634, 7654),
+    end = c(14535, 14573, 11453)
+  ),
+  strand = c("+", "-", "+")
+)
+names(rowranges_1) <- rownames(assay_1)
+rowranges_1
+```
+
+Comment procéder ? Il y a 2 techniques possibles : 
+
+1. Ajouter le __rowData__ dans le __rowRanges__ _avant_ de créer le 
+RangedSummarizedExperiment
+2. Ajouter le __rowData__ dans le RangedSummarizedExperiment _après_ avoir créé
+le RangedSummarizedExperiment
+
+Dans les 2 cas, il faudra recréer notre objet SummarizedExperiment...
+
+### Ajouter rowData dans rowRanges avant de faire le SE
+
+Puisque nous avons déjà les colonnes __seqnames__, __ranges__, et __strand__,
+il faudra (comme dans l'exemple du haut), rajouter les colonnes du __rowData__
+dans le __rowRanges__. Ceci se fera dans des colonnes de "métadonnées", d'où
+on les rajoute en faisant `mcols(rowranges) <- rowdata`, pour "metadata colonnes".
+
+```{r ajouter metadata au rowranges}
+mcols(rowranges_1) <- rowdata_1
+rowranges_1
+```
+
+Il a maintenant l'info du rowData ! On peut donc utiliser la fonction SE en utilisant
+uniquement le __rowRanges__ : 
+
+```{r ajouter rowdata avant se}
+se_2 <- SummarizedExperiment(
+  assay = assay_1,
+  rowRanges = rowranges_1,
+  colData = coldata_1
+)
+```
+
+Notre se_2 va posséder un __assay__, __colData__, __rowRanges__...
+
+```{r check se_2}
+se_2 |> assay()
+se_2 |> colData()
+se_2 |> rowRanges()
+```
+
+Et aussi un __rowData__ !! (qui sera ajouté automatiquement à partir des colonnes
+de métadonnées du rowRanges)
+
+```{r check se_2 rowdata}
+se_2 |> rowData()
+```
+
+### Ajouter rowData après avoir fait le SE
+
+On peut aussi décider de créer notre SE sans utiliser les informations du rowData : 
+
+```{r se sans rowdata}
+rowranges_1 <- GRanges(
+  seqnames = c("1", "1", "4"),
+  ranges = IRanges(
+    start = c(3453, 4634, 7654),
+    end = c(14535, 14573, 11453)
+  ),
+  strand = c("+", "-", "+")
+)
+se_3 <- SummarizedExperiment(
+  assay = assay_1,
+  rowRanges = rowranges_1,
+  colData = coldata_1
+)
+se_3 |> assay()
+se_3 |> rowRanges()
+se_3 |> colData()
+se_3 |> rowData()             # Ne contient pas d'infos
+```
+
+Et puis seulement rajouter notre __rowData__ au SE !
+
+```{r ajouter rowdata après avoir fait se}
+rowData(se_3) <- rowdata_1
+se_3 |> rowData()
+se_3 |> rowRanges()
+```
+
+## 7. Fonctions intéressantes
 
 Quelles fonctions amenées par le package GenomicRanges sont intéressantes ?
 
@@ -275,7 +512,49 @@ subsetByOverlaps(
   ))
 ```
 
+Mais la fonction SubsetByOverLaps prendra tout son sens lorsqu'elle est associée
+à un RangedSummarizedExperiment ! (voir plus haut)
 
+Reprenons le RangedSummarizedExperiment se_3 : 
+
+```{r regarder se_3}
+se_3 |> assay()
+se_3 |> rowRanges()
+```
+
+En utilisant SubsetByOverlaps, on peut sélectionner une partie de notre se, basée
+sur la position chromosomique. Là encore, on le fera pas renseigner 2 arguments : 
+
+- __x__ : notre Ranged SE à subsetter
+- ranges : un objet __GRanges__ spécifiant les positions à subsetter.
+
+Par exemple, on peut garder uniquement les gènes situés sur le chromosome 1,
+entre les positions 3000 et 4000 : 
+
+```{r small ranged se}
+small_se <- subsetByOverlaps(
+  x = se_3,
+  ranges = GRanges(
+    seqnames = "1",
+    ranges = IRanges(
+      start = 3000,
+      end = 4000
+    ),
+    strand = "*"
+  )
+)
+```
+
+L'intérêt, comme tout se, est de pouvoir avoir accès au assay, colData, rowData,
+rowRanges de ce petit se !
+
+```{r using small se}
+small_se
+small_se |> assay()
+small_se |> colData()
+small_se |> rowData()
+small_se |> rowRanges()
+```
 
 \pagebreak
 
