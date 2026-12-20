@@ -12,8 +12,10 @@ que nous serons amenés à utiliser dans le cadre du cours du bioinfo WSBIM1322.
 ## 2. But du package
 
 A quoi sert le package GenomicRanges ? Dans notre utilisation, il servira surtout 
-à décrire des données chromosomiques des gènes d'intérêt. Imaginez que vous avez 
-un Summarized Experiment qui reprend des données d'expression, 
+à créer des __objets GenomicRanges__ (aussi appelés __objets GRanges__) qui permettront 
+de décrire des données chromosomiques de gènes d'intérêt. 
+
+Imaginez que vous avez un Summarized Experiment qui reprend des données d'expression, 
 avec des "samples" en colonnes, et des "genes" en lignes : 
 
 |  | Sample 1 | Sample 2 | ... | Sample 20 |
@@ -105,14 +107,14 @@ Regardons déjà comment analyser un objet GenomicRanges seul, et comment en cr�
 
 Imaginons que nous avons l'objet GRanges suivant : 
 
-```{r creer granges, echo=FALSE}
-granges_1 <- GRanges(
+```{r analyser granges, echo=FALSE}
+granges_0 <- GRanges(
   seqnames = c("1", "2", "3", "X"),
   ranges = IRanges(c(500, 1400, 3000, 50000),
                    c(1000, 2400, 6000, 65450)),
   strand = c("+", "-", "+", "+")
 )
-granges_1
+granges_0
 ```
 
 Je montrerai après comment créer cet objet, mais regardons un peu à quoi il 
@@ -137,7 +139,7 @@ attardons nous un peu sur ce qu'est un objet IRanges.
 
 En voilà un : 
 
-```{r objet IRanges}
+```{r objet IRanges, echo=FALSE}
 iranges_0 <- IRanges(start = 100, end = 300)
 iranges_0
 ```
@@ -154,7 +156,7 @@ Pour créer un objet IRanges, on utilise la fonction __IRanges()__.
 On peut le créer en spécifiant soit le début et la fin, soit le début et la largeur,
 ou bien même la largeur et la fin : 
 
-```{r}
+```{r analyse iranges}
 iranges_1 <- IRanges(
   start = 134,
   end = 256
@@ -185,6 +187,49 @@ iranges_4 <- IRanges(
 iranges_4
 ```
 
+Maintenant que nous avons vu ce qu'était un objet IRanges, et comment en créer 
+un, nous pouvons observer comment créer un objet GRanges !
+
+### Créer un objet GRanges
+
+Pour créer un objet GRanges, on utilise la fonction __GRanges()__, et on précise
+
+- le __seqnames__, avec un vecteur de character
+- le __ranges__, avec un objet IRanges
+- le __strand__, optionnel, avec un vecteur de character
+
+```{r creer granges}
+granges_1 <- GRanges(
+  seqnames = "3",
+  ranges = IRanges(
+    start = 100,
+    end = 200
+  )                                     # Je ne précise pas le strand
+)
+granges_1
+```
+
+Ici, l'objet que j'ai créé ne contenait qu'une seule séquence. De plus, comme je
+n'ai pas spécifié s'il s'agissait du brin + ou du brin -, l'objet GRanges lui 
+a attribué par défaut la valeur de *.
+
+On peut aussi créer un GRanges contenant plusieurs séquences : 
+
+```{r creer granges multiple}
+granges_2 <- GRanges(
+  seqnames = c("4", "22"),
+  ranges = IRanges(
+    start = c(3465, 1324),
+    end = c(5555, 8574)
+  ),
+  strand = c("+", "-")
+)
+granges_2
+```
+
+Il suffit de mettre des vecteurs de character pour le __seqnames__ et le __strand__,
+et d'utiliser un objet IRanges qui contient de multiples séquences (voir plus haut)
+pour le __ranges__.
 
 \pagebreak
 
