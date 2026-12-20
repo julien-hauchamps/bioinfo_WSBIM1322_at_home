@@ -217,12 +217,12 @@ On peut aussi créer un GRanges contenant plusieurs séquences :
 
 ```{r creer granges multiple}
 granges_2 <- GRanges(
-  seqnames = c("4", "22"),
+  seqnames = c("4", "22", "4", "Y"),
   ranges = IRanges(
-    start = c(3465, 1324),
-    end = c(5555, 8574)
+    start = c(3465, 1324, 5466, 2435),
+    end = c(5555, 8574, 6645, 10044)
   ),
-  strand = c("+", "-")
+  strand = c("+", "-", "-", "-")
 )
 granges_2
 ```
@@ -230,6 +230,52 @@ granges_2
 Il suffit de mettre des vecteurs de character pour le __seqnames__ et le __strand__,
 et d'utiliser un objet IRanges qui contient de multiples séquences (voir plus haut)
 pour le __ranges__.
+
+## 5. Objet GenomicRanges avec un SummarizedExperiment
+
+## 6. Fonctions intéressantes
+
+Quelles fonctions amenées par le package GenomicRanges sont intéressantes ?
+
+Tout d'abord, vous pouvez accéder à chacune des colonnes grâce aux fonctions : 
+
+- __seqnames()__
+- __ranges()__
+- __strand()__
+
+```{r fonctions de base}
+granges_2
+granges_2 |> seqnames()                # Je regarde la colonne seqnames
+granges_2 |> ranges()                  # Je regarde la colonne ranges
+granges_2 |> strand()                  # Je regarde la colonne strand
+```
+
+Mais la fonction la plus importante, qui justifie notre utilisation du package
+est __subsetByOverlaps()__. Elle permet d'aller chercher des séquences d'intérêt
+dans notre objet GRanges, en fonction de son seqnames, ranges et strand. 
+
+La fonction prend 2 arguments : 
+
+- __x__ : l'objet GRanges dans lequel on veut piocher notre séquence d'intérêt
+- __ranges__ : Un objet GRanges qui va nous renseigner sur l'objet qu'on souhaite
+chercher
+
+Par exemple, si je veux prendre dans mon objet granges_2 toutes les séquences
+situées sur le chromosome 4 situées entre le nucléotide 4000 et 5000, je peux faire : 
+
+```{r subsetbyoverlaps}
+granges_2
+subsetByOverlaps(
+  x = granges_2,                  # Dans quelles séquences je veux chercher
+  ranges = GRanges(               # Quel type de séquence je veux chercher
+    seqnames = "4", 
+    ranges = IRanges(
+      start = 4000,
+      end = 5000)
+  ))
+```
+
+
 
 \pagebreak
 
