@@ -4,12 +4,12 @@ output: pdf_document
 date: "2026-12-19"
 ---
 
-## 1. Intro
+# 1. Intro
 
 Ceci est une fiche récapitulative du package "GenomicRanges", et des fonctions
 que nous serons amenés à utiliser dans le cadre du cours du bioinfo WSBIM1322.
 
-## 2. But du package
+## But du package
 
 A quoi sert le package GenomicRanges ? Dans notre utilisation, il servira surtout 
 à créer des __objets GenomicRanges__ (aussi appelés __objets GRanges__) qui permettront 
@@ -80,7 +80,7 @@ __ranges__, __strand__), d'où on le garde dans un objet séparé !
 Maintenant que nous avons une idée de l'intérêt du package, regardons le 
 un peu plus en détail.
 
-## 3. Charger le package
+## Charger le package
 
 Commençons par charger le package : 
 
@@ -94,7 +94,9 @@ Si vous ne l'avez pas installé, vous pouvez le faire par :
 BiocManager::install("GenomicRanges")
 ```
 
-## 4. Objet GenomicRanges sans le Summarize Experiment
+\pagebreak
+
+# 2. Objet GenomicRanges sans le Summarize Experiment
 
 Dans l'exemple de l'introduction, j'ai expliqué que le __rowRanges()__ d'un 
 Summarized Experiment était un objet de classe GenomicRanges. Cependant, les 
@@ -103,7 +105,7 @@ Summarized Experiment !
 
 Regardons déjà comment analyser un objet GenomicRanges seul, et comment en créer un.
 
-### Analyser un objet GRanges
+## Analyser un objet GRanges
 
 Imaginons que nous avons l'objet GRanges suivant : 
 
@@ -132,7 +134,7 @@ On voit donc qu'il enregistre à la fois le début et la fin de la position du g
 - __strand__ est un objet "Rle" (comme seqnames), et indique si le gène est situé
 sur le brin + ou le brin - (voir intro). Si on ne sait pas, on peut mettre *.
 
-### Objet IRanges
+## Objet IRanges
 
 Puisque la colonne ranges de l'objet GRanges est de type "IRanges", 
 attardons nous un peu sur ce qu'est un objet IRanges.
@@ -190,7 +192,7 @@ iranges_4
 Maintenant que nous avons vu ce qu'était un objet IRanges, et comment en créer 
 un, nous pouvons observer comment créer un objet GRanges !
 
-### Créer un objet GRanges
+## Créer un objet GRanges
 
 Pour créer un objet GRanges, on utilise la fonction __GRanges()__, et on précise
 
@@ -231,10 +233,14 @@ Il suffit de mettre des vecteurs de character pour le __seqnames__ et le __stran
 et d'utiliser un objet IRanges qui contient de multiples séquences (voir plus haut)
 pour le __ranges__.
 
-## 5. Objet GenomicRanges avec un SummarizedExperiment
+\pagebreak
+
+# 3. Objet GenomicRanges avec un SummarizedExperiment
 
 Nous avons vu les objets GenomicRanges seuls, mais là où ils sont vraiment très
 utiles, c'est lorsqu'ils sont également associés à des Summarized Experiment.
+
+## Analyser un objet GRanges dans un SE
 
 Reprenons un Summarized Experiment similaire à celui de l'introduction : 
 
@@ -322,7 +328,7 @@ que celle du rowData() !! Et en effet, dès qu'on aura affaire à un
 RangedSummarizedExperiment, le rowRanges() _devra_ reprendre obligatoirement
 les informations du rowData().
 
-## 6. Créer un objet RangedSummarizedExperiment
+## Créer un objet RangedSummarizedExperiment
 
 Regardons comment créer ces fameux objets RangedSummarizedExperiment !
 
@@ -470,7 +476,9 @@ se_3 |> rowData()
 se_3 |> rowRanges()
 ```
 
-## 7. Fonctions intéressantes
+\pagebreak
+
+# 4. Fonctions intéressantes
 
 Quelles fonctions amenées par le package GenomicRanges sont intéressantes ?
 
@@ -558,7 +566,7 @@ small_se |> rowRanges()
 
 \pagebreak
 
-## Session information
+# 5. Session information
 
 ```{r si}
 sessionInfo()
