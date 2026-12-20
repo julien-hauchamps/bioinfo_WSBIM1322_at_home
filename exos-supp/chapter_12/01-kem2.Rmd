@@ -30,7 +30,7 @@ coldata <- read.delim(kem2.tsv()[2])
 coldata
 
 se_kem <- SummarizedExperiment(
-  assay = assay,
+  assay = as.matrix(assay),
   colData = coldata
 )
 se_kem
@@ -79,6 +79,8 @@ There are 374 zeros apparently
 ## Question 4
 
 Add 1 to all expression values, then log-2 transform the expression data. Visualise the distributions of the expression values in each samples before and after transformation.
+
+## Answer 4
 
 ```{r logtransform}
 se_kem |> assay() |> boxplot()
@@ -172,14 +174,298 @@ but it is clearly the case between them in the stimulated group.
 We could interpret that there is a reaction to the treatment, and that the reaction
 is different between A and B.
 
-## Question 6
+## Question 7
 
 Use a t test to identify the genes that are differentially expressed between the stimulated and non-stimulated samples of cell type A. Visualise the results on a volcano plot.
 
-## Answer 6
+## Answer 7
 
-```{r}
+To do that, we need to create a function. And to specify which groups are
+stimulated and which groups are not.
 
+```{r groups stimulated or not}
+untreated_A <- which(colData(se_kem_trans)$cell_and_treatment == "A none")
+untreated_A
+treated_A <- which(colData(se_kem_trans)$cell_and_treatment == "A stimulated")
+treated_A
+```
+
+### Create function
+
+```{r create  pval function}
+calculate_pval <- function(gene){
+  res <- t.test(gene[untreated_A], gene[treated_A])$p.val
+  return(res)
+}
+```
+
+### Test function
+
+```{r test pval function}
+t.test(
+  assay(se_kem_trans)[100, 
+    colData(se_kem_trans)$cell_type == "A" & 
+      colData(se_kem_trans)$treatment == "none"
+  ], 
+  assay(se_kem_trans)[100, 
+    colData(se_kem_trans)$cell_type == "A" & 
+      colData(se_kem_trans)$treatment == "stimulated"
+    ]
+)
+calculate_pval(as.numeric(assay(se_kem_trans[100, ])))
+```
+
+### Apply function
+
+```{r apply pval function}
+pval <- apply(
+  X = assay(se_kem_trans),
+  MARGIN = 1,
+  FUN = calculate_pval
+)
+```
+
+### Analyze pvalues
+
+```{r analyze pval}
+(pval < 0.05) |> table()
+pval |> hist()
+```
+
+Enrichment in low pval : it seems good
+
+### Adjust pvalues
+
+```{r adjust pval}
+apval <- p.adjust(pval, method = "BH")
+apval |> hist()
+(apval < 0.05) |> table()
+```
+
+### Lfc : create function
+
+```{r create function lfc}
+calculate_lfc <- function(gene) {
+  res <- mean(gene[treated_A]) - mean(gene[untreated_A])
+  return(res)
+}
+```
+
+### Lfc test function
+
+```{r test lfc function}
+assay(se_kem_trans)[100, untreated_A]        # 4
+assay(se_kem_trans)[100, treated_A]          # 11
+
+calculate_lfc(assay(se_kem_trans)[100, ])    # lfc of 6.7 : logical !
+```
+
+The gene on line 100 is 2 ^ 6.7 = 100 times more expressed when treated !
+
+### Lfc apply function 
+
+```{r apply lfc function}
+lfc <- apply(
+  X = assay(se_kem_trans),
+  MARGIN = 1,
+  FUN = calculate_lfc
+)
+
+lfc |> hist()
+```
+
+An histogram centered around 0 (with extremes on the right)
+
+### Volcano plot
+
+```{r volcano}
+plot(
+  x = lfc,
+  y = -log10(apval),
+)
+
+abline(
+  h = -log10(0.001),
+  v = c(-1, 1)
+)
+```
+
+It seems we only have upregulated genes...
+
+## Question 8
+
+Considering that a gene is called differentially expressed if it has an absolute log2 fold-change > 1 and an adjusted p-value < 0.001, how many differentially genes are there?
+
+## Answer 8
+
+Let's first create a table that stores our apval, pval and lfc
+
+```{r gene exp}
+results <- tibble(
+  gene = rownames(se_kem_trans),
+  lfc = lfc,
+  apval = apval,
+  pval = pval
+)
+results |> 
+  filter(gene == rownames(se_kem_trans[100, ]))
+
+results[100, ]
+```
+
+The line 100 is still the same... It seems good.
+
+Take the genes where apval < 0.001 and |lfc| > 1
+
+```{r diff exp genes}
+diff_exp_genes <- results |> 
+  filter(
+    apval < 0.001, 
+    abs(lfc) > 1)
+
+dim(diff_exp_genes)
+```
+
+There are 133 differentially expressed genes
+
+## Question 9
+
+Visualise the expression of these differentially expressed genes in all sampes using a heatmap and interpret the figure.
+
+## Answer 9
+
+```{r heatmap}
+names_of_diff_exp_genes <- diff_exp_genes |> pull(gene)
+
+se_kem_trans[names_of_diff_exp_genes, ] |> assay() |> heatmap(scale = "none")
+```
+
+We can see that there is a clear separation between the first samples (untreated),
+and the last ones (treated), who are generally more expressed.
+
+Across the genes, we see differences too : 
+- Genes that are differentially expressed, but not a lot
+- Genes that are very differentially expressed
+- Genes that are very differentially expressed, but only for one cell_type !
+
+This cell type is A, as we can see below : 
+
+```{r cell_type}
+colData(se_kem_trans)[9:16, c("sample_id", "cell_and_treatment")]
+```
+
+## Question 10
+
+Select the 3 genes with the smallest p-values and visualise their expression in all samples (cell types A and B, both stimulated and un-stimulated) using boxplots.
+
+## Answer 10
+
+```{r smallest pval}
+three_smallest_pval <- results |> 
+  arrange(pval) |> 
+  head(n = 3) |>
+  pull(gene)
+three_smallest_pval
+
+results |> 
+  arrange(apval) |> 
+  print(n = 10)                      # Not the same ! due to the rounding of apval
+```
+
+Let's note that the first 3 of apval is not 100% the same. This is due to the fact
+that apval is rounded, and looses small digits...
+
+### Boxplot
+
+```{r boxplot}
+se_kem_trans_three_smallest_pval <- assay(se_kem_trans)[three_smallest_pval, ] |> 
+  as_tibble(rownames = "gene") |> 
+  pivot_longer(
+    cols= -gene,
+    names_to = "sample",
+    values_to = "exp"
+  ) |> 
+  full_join(as_tibble(colData(se_kem_trans), rownames = "sample"))
+
+se_kem_trans_three_smallest_pval |> 
+  ggplot(
+    aes(x = treatment,
+        y = exp,
+        colour = treatment)
+  ) + 
+  geom_boxplot() + 
+  facet_grid(cell_type ~ gene)
+```
+
+For all cell types and the three genes, there is a higher expression in the
+presence of stimulation, except for gene 196126, in cell B, where the difference
+seems very small.
+
+## Question 11
+
+Perform a k-means clustering of all genes and samples using k = 5 and visualise these clusters on a PCA plot. Interprete the figure.
+
+## Answer 11
+
+### kmeans across the genes
+
+```{r kmeans}
+set.seed(123)
+kclust <- kmeans(
+  x = assay(se_kem_trans),
+  centers = 5,
+  nstart = 100
+)$cluster
+```
+
+### Store the result
+
+```{r store kclust result}
+results <- full_join(results, as_tibble(rownames_to_column(as.data.frame(kclust), "gene")))
+```
+
+### pca
+
+```{r pca genes}
+pca_genes <- prcomp(assay(se_kem_trans))
+
+pca_genes |> fviz_pca_ind(
+  geom = "point",
+  habillage = results$kclust
+)
+```
+
+PC1 explains 81.5%, and PC2 13.6%. Together, they explain 95.1% of the variance.
+There is one cluster upper left (cluster __3__), and then the other 4 aligned,
+with cluster 1 closer to the outsider.
+
+## Question 12
+
+Repeat the volcano plot above, colouring the genes based on their respective clusters. Refine your interpretation of the gene-level PCA above.
+
+## Answer 12
+
+```{r volcano with colour}
+results |> 
+  ggplot(
+    aes(x = lfc,
+        y = -log10(apval))
+  ) + 
+  geom_point(aes(colour = as.factor(kclust))) + 
+  geom_hline(yintercept = -log10(0.001)) + 
+  geom_vline(xintercept = -1) + 
+  geom_vline(xintercept = 1)
+```
+
+We can see that the genes differentially expressed are in majority from cluster ,
+1 and 3, especially 3 when the lfc becomes higher. This explains that one of 
+our cluster is very different from the other genes : 
+
+```{r reminder pca genes}
+pca_genes |> fviz_pca_biplot(
+  geom = "point",
+  habillage = results$kclust
+)
 ```
 
 
