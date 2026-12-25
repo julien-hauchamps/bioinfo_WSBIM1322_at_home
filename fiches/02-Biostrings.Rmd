@@ -25,19 +25,14 @@ que vous pouvez faire avec ce type d'objet sont assez limitées...
 
 A CHANGER, EN PRESENTANT LETTERFREQUENCY, QUI N'A PAS D'EQUIVALENT POUR LES CHARACTER !
 
-_Imaginons que vous vouliez prendre la complémentaire à sequence_1... Comment 
-feriez vous ? Vous pourriez créer une fonction qui analyse la séquence, et qui,
-pour chaque "C" renvoie un "G", pour chaque "A" renvoie un "T", etc. Ceci serait
-un peu fastidieux...
+_Imaginons que vous travaillez sur la méthylation de l'ADN, et que dans ce cadre, 
+vous souhaitiez savoir quelle est la proportion de G dans la sequence_1. Comment 
+feriez vous ? Vous pourriez créer une fonction qui analyse la séquence, calcule
+le nombre de C et le divise par la taille de la séquence. Mais cela serait 
+fastidieux, et demanderait du temps.
 
-Et puis, imaginons que vous vouliez prendre la séquence "reverse complément"... 
-Là aussi, il faudrait créer une autre fonction qui commence par prendre l'inverse,
-et puis qui fait le complément... Enfin BREF.
-
-Pour avoir toutes ces fonctions sympathiques mais peut-être essentielles, il vous
-faudrait investir pas mal de temps pour les écrire à la main. Or il se trouve 
-que le package Biostrings contient des fonctions (écrites pas d'autres personnes),
-et qui vous permettent de trouver, par exemple, la séquence complémentaire sans
+Pour avoir cette fonction, et bien d'autres, tout aussi sympathiques et peut-être essentielles, il vous faudrait investir pas mal de temps pour les écrire à la main. 
+Or il se trouve que le package Biostrings contient des fonctions (écrites pas d'autres personnes),et qui vous permettent de trouver, par exemple, la proportion de "C" sans
 devoir vous même écrire la fonction !_
 
 Le package Biostrings vous donne donc accès à des outils qui permettent de traiter
@@ -62,16 +57,75 @@ BiocManager::install("Biostrings")
 # 2. Pourquoi je ne peux pas utiliser directement les fonctions ?
 
 Nous regarderons plus loin les différentes fonctions, mais mentionnons déjà
-que le package contient la fonction `reverse`, qui donne la fameuse séquence 
-complémentaire. Je peux alors faire :
+que le package contient la fonction `letterFrequency`, qui donne la fameuse proportion 
+de C dans la séquence. Mais, il y a un problème... Si j'essaie la fonction :
 
-```{r reverse ne marche pas}
-sequence_1 <- "GTTGCTA"
-Biostrings::reverse(sequence_1)
+```{r reverse ne marche pas, error=TRUE}
+sequence_2 <- "GTTGCCCGGCATAGCATAGCCTA"
+letterFrequency(sequence_2, "C")
 ```
 
-Mais il y a mieux ! 
- 
+J'obtiens une erreur. La fonction existe bien, mais il semble que je ne peux 
+pas l'utiliser sur un character...
+
+Pourquoi ? Car la fonction n'a pas été conçue pour fonctionner sur des character,
+mais sur des objets de classe DNAString !
+
+\pagebreak
+
+# 3. Objets DNAString
+
+## Analyser un DNAString
+
+Afin d'utiliser les fonctions intéressantes du package BioStrings, il est nécessaire
+que notre séquence soit sous forme de DNAString ! Pas (seulement) pour nous
+embêter, aussi parce qu'il s'agit d'un objet conçu sur mesure pour manipuler
+ce type de séquence. Voici un exemple (je montrerai après comment le créer) : 
+
+```{r sequence_0, echo=FALSE}
+sequence_0 <- DNAString(x = "CGGTGCGATCTGCCGATTT")
+sequence_0
+```
+
+Puisque l'objet est spécialisé, il nous dit automatiquement la taille de la 
+séquence, et affiche la séquence juste en-dessous. Sur RStudio, chaque lettre
+apparaîtra même dans une couleur spécifique !
+
+Il est possible d'avoir une séquence en acides aminés également ! 
+Il s'agira alors d'un AAString, au lieu d'un DNAString
+
+```{r aa string, echo=FALSE}
+aa_string_0 <- AAString("MKHNRGLHQWCIEDDI")
+aa_string_0
+```
+
+## Créer un DNAString / AAString
+
+Pour créer un DNAString, rien de très compliqué. Il suffit d'utiliser la 
+fonction `DNAString()`, et de donner le seul argument nécessaire : 
+
+- x : la séquence en adn (sous forme de character)
+
+Regardons ce que cela donne avec notre "séquence 1" dont on cherche la proportion
+de C : 
+
+```{r sequence_1_creer}
+sequence_1                              # Rappel de la séquence 1
+dnastring_1 <- DNAString(
+  x = sequence_1
+)
+dnastring_1
+```
+
+Pour les acides aminés, même principe, avec la fonction AAString : 
+
+```{r aa string créer}
+aa_string_1 <- AAString(
+  x = "MGHKKLCYERCI"
+)
+aa_string_1
+```
+
 # 4. Fonctions intéressantes
 
 \pagebreak
