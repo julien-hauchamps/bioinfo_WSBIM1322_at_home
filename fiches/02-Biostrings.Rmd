@@ -23,7 +23,9 @@ sequence_1
 Et ceci est parfaitement valide ! Le seul problème, c'est que les opérations
 que vous pouvez faire avec ce type d'objet sont assez limitées...
 
-Imaginons que vous vouliez prendre la complémentaire à sequence_1... Comment 
+A CHANGER, EN PRESENTANT LETTERFREQUENCY, QUI N'A PAS D'EQUIVALENT POUR LES CHARACTER !
+
+_Imaginons que vous vouliez prendre la complémentaire à sequence_1... Comment 
 feriez vous ? Vous pourriez créer une fonction qui analyse la séquence, et qui,
 pour chaque "C" renvoie un "G", pour chaque "A" renvoie un "T", etc. Ceci serait
 un peu fastidieux...
@@ -36,7 +38,7 @@ Pour avoir toutes ces fonctions sympathiques mais peut-être essentielles, il vo
 faudrait investir pas mal de temps pour les écrire à la main. Or il se trouve 
 que le package Biostrings contient des fonctions (écrites pas d'autres personnes),
 et qui vous permettent de trouver, par exemple, la séquence complémentaire sans
-devoir vous même écrire la fonction !
+devoir vous même écrire la fonction !_
 
 Le package Biostrings vous donne donc accès à des outils qui permettent de traiter
 plus facilement des séquences (de nucléotides, d'acides aminés...)
@@ -57,6 +59,19 @@ BiocManager::install("Biostrings")
 
 \pagebreak
 
+# 2. Pourquoi je ne peux pas utiliser directement les fonctions ?
+
+Nous regarderons plus loin les différentes fonctions, mais mentionnons déjà
+que le package contient la fonction `reverse`, qui donne la fameuse séquence 
+complémentaire. Je peux alors faire :
+
+```{r reverse ne marche pas}
+sequence_1 <- "GTTGCTA"
+Biostrings::reverse(sequence_1)
+```
+
+Mais il y a mieux ! 
+ 
 # 4. Fonctions intéressantes
 
 \pagebreak

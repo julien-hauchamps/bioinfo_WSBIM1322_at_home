@@ -344,6 +344,7 @@ We can see that there is a clear separation between the first samples (untreated
 and the last ones (treated), who are generally more expressed.
 
 Across the genes, we see differences too : 
+
 - Genes that are differentially expressed, but not a lot
 - Genes that are very differentially expressed
 - Genes that are very differentially expressed, but only for one cell_type !
