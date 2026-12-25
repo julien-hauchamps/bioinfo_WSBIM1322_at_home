@@ -1,0 +1,68 @@
+---
+title: "Fiches Biostrings"
+output: pdf_document
+date: "2026-12-25"
+---
+
+# 1. Intro
+
+Ceci est une fiche récapitulative du package "Biotrings", et des fonctions
+que nous serons amenés à utiliser dans le cadre du cours du bioinfo WSBIM1322.
+
+## But du package
+
+Imaginons, vous aimez travailler avec des séquences (de nucléotides ou d'acides
+aminés par exemple). Vous pouvez bien entendu les enregistrer dans des objets
+de type "character" : 
+
+```{r package but}
+sequence_1 <- "CGTTGACT"
+sequence_1
+```
+
+Et ceci est parfaitement valide ! Le seul problème, c'est que les opérations
+que vous pouvez faire avec ce type d'objet sont assez limitées...
+
+Imaginons que vous vouliez prendre la complémentaire à sequence_1... Comment 
+feriez vous ? Vous pourriez créer une fonction qui analyse la séquence, et qui,
+pour chaque "C" renvoie un "G", pour chaque "A" renvoie un "T", etc. Ceci serait
+un peu fastidieux...
+
+Et puis, imaginons que vous vouliez prendre la séquence "reverse complément"... 
+Là aussi, il faudrait créer une autre fonction qui commence par prendre l'inverse,
+et puis qui fait le complément... Enfin BREF.
+
+Pour avoir toutes ces fonctions sympathiques mais peut-être essentielles, il vous
+faudrait investir pas mal de temps pour les écrire à la main. Or il se trouve 
+que le package Biostrings contient des fonctions (écrites pas d'autres personnes),
+et qui vous permettent de trouver, par exemple, la séquence complémentaire sans
+devoir vous même écrire la fonction !
+
+Le package Biostrings vous donne donc accès à des outils qui permettent de traiter
+plus facilement des séquences (de nucléotides, d'acides aminés...)
+
+## Charger le package
+
+Commençons par charger le package : 
+
+```{r charger package, message=FALSE}
+library(Biostrings)
+```
+
+Si vous ne l'avez pas installé, vous pouvez le faire par :
+
+```{r installer, eval=FALSE}
+BiocManager::install("Biostrings")
+```
+
+\pagebreak
+
+# 4. Fonctions intéressantes
+
+\pagebreak
+
+# 5. Session information
+
+```{r si}
+sessionInfo()
+```
