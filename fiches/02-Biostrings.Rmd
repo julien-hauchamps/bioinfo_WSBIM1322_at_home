@@ -182,8 +182,29 @@ avec l'argument :
 
 - x : un vecteur character qui contient _plusieurs_ séquences en acides aminés
 
+```{r creer aastringset}
+aa_string_set_1 <- AAStringSet(
+  x = c("MGHLIPYTR", "MRTCSSQNHKAE", "MEPMLYIIWQ","MCIECPLEA")
+)
+aa_string_set_1
+```
+
+
 ## Subsetter un DNAStringSet
 
+Puisqu'un DNAStringSet est un objet qui contient plusieurs séquences (un peu 
+comme un vecteur qui contient plusieurs éléments), on peut le subsetter, 
+c'est-à-dire prendre une partie seulement de l'objet entier.
+
+Reprenons le dna_string_set_1 : 
+
+```{r subset dna_string_set}
+dna_string_set_1
+```
+
+Imaginons que je ne veuille que prendre la première (GGTACGTACG) et 3e
+séquence (GTCCAGTCACCGC). Je peux utiliser les crochets, et mettre à l'intérieur
+les positions des séquences que je souhaite conserver : `dna_string_set_1[c(x, y)]`
 EXPLIQUER [[]] vs []
 
 \pagebreak
