@@ -126,11 +126,73 @@ aa_string_1 <- AAString(
 aa_string_1
 ```
 
-# 4. Fonctions intéressantes
+\pagebreak
+
+# 4. DNAStringSet
+
+## Analyser une DNAStringSet
+
+Avant de passer aux fonctions que nous pourrons utiliser avec le DNAString (par
+exemple la fameuse `LetterFrequency()`), clarifions un autre point.
+
+Vous entendrez peut-être parler du DNAStringSet. Ceci n'est pas très différent
+d'un DNAString. En fait, il s'agit d'un DNAString, mais qui regroupe plusieurs
+séquences différentes ! Regarder par exemple : 
+
+```{r dnastringset, echo=FALSE}
+dna_string_set_0 <- DNAStringSet(
+  x = c("GGCGTGACG", "CAGGTCGAAAT", "ATTGCCAATGGG")
+)
+dna_string_set_0
+```
+
+On a ici un objet de longueur 3 (car il contient 3 séquences différentes),
+et qui nous indique aussi la taille de chacune des séquences (via "width"), en
+plus des nucléotides qui la compose. 
+
+Inutile de mentionner que l'objet AAStringSet existe aussi, et qu'il s'agit de
+l'équivalent pour les acides aminés
+
+```{r aastringset, echo=FALSE}
+aa_string_set_0 <- AAStringSet(
+  x = c("MGHKILGVLGC", "MRYARYTEDD", "MYPPCVNKFSQ", "MPILGHNQRT")
+)
+aa_string_set_0
+```
+
+
+## Créer un DNAStringSet
+
+Pour créer un DNAStringSet, on va faire presque comme pour créer un DNAString : 
+on utilise la fonction `DNAStringSet()`, avec l'argument : 
+
+- x : un vecteur character qui contient _plusieurs_ séquences nucléotidiques
+
+Voici un exemple : 
+
+```{r creer dnastringset}
+dna_string_set_1 <- DNAStringSet(
+  x = c("GGTACGTACG", "ACCTGCGAACGT", "GTCCAGTCACCGC", "TTTGGCAGTTGCA")
+)
+dna_string_set_1
+```
+
+Il s'agit de la même chose pour le AAString. On utilise la fonction `AAStringSet()`,
+avec l'argument : 
+
+- x : un vecteur character qui contient _plusieurs_ séquences en acides aminés
+
+## Subsetter un DNAStringSet
+
+EXPLIQUER [[]] vs []
 
 \pagebreak
 
-# 5. Session information
+# 5. Fonctions intéressantes
+
+\pagebreak
+
+# 6. Session information
 
 ```{r si}
 sessionInfo()
