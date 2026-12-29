@@ -109,10 +109,10 @@ de C :
 
 ```{r sequence_1_creer}
 sequence_1                              # Rappel de la séquence 1
-dnastring_1 <- DNAString(
+dna_string_1 <- DNAString(
   x = sequence_1
 )
-dnastring_1
+dna_string_1
 ```
 
 Pour les acides aminés, même principe, avec la fonction AAString : 
@@ -242,10 +242,80 @@ n'accepte qu'une seule séquence)
 dna_string_set_1[[c(1, 3)]]
 ```
 
-
 \pagebreak
 
 # 5. Fonctions intéressantes
+
+Il est enfin temps d'utiliser notre fonction `LetterFrequency()` !
+Regardons comment elle (et d'autres fonctions intéressantes du package Biostrings)
+fonctionne...
+
+## LetterFrequency
+
+La fonction LetterFrequency permet de calculer le __nombre__ ou la __proportion__
+d'une (ou plusieurs) lettres dans un DNAString ou DNAStringSet (ou même AAString).
+Il lui faudra comme argument : 
+
+- x : un objet DNAString(Set)
+- letters : un character qui contient une ou plusieurs lettres
+- as.prob : FALSE si on veut des nombres (valeur par défaut), TRUE si on veut
+des proportions
+
+Regardons d'abord un exemple simple sur un DNAString
+
+```{r letterfrequency nb}
+dna_string_2 <- DNAString(
+  x = "GTTTCCGACCCATGCAA"
+)
+
+dna_string_2
+
+letterFrequency(
+  x = dna_string_2,
+  letters = "C"
+)
+```
+
+On a donc 6 C dans notre DNAString. 
+Ceci correspond à combien de % de la séquence ?
+
+```{r letterfrequency prob}
+letterFrequency(
+  x = dna_string_2,
+  letters = "C",
+  as.prob = TRUE
+)
+```
+
+Environ 35 % !
+
+On peut faire la même analyse, mais pour plusieurs lettres ! Regardons le 
+nombre de G et C : 
+
+```{r gc freq}
+letterFrequency(
+  x = dna_string_2,
+  letters = "GC"
+)
+```
+
+On remarque ici que le nombre 9 correspond à "G|C". Ceci signifie, en langage
+BioStrings (et en langage informatique) "G ou C". Le nombre 9 nous montre donc
+que le total des G et des C est de 9. 
+
+On peut vérifier cela en regardant G et C séparément ! Pour faire cela, on va
+utiliser un argument "letters" composé d'un character de longueur 2, c'est-à-dire
+c("G", "C") plutôt que "GC".
+
+```{r gc separes}
+letterFrequency(
+  x = dna_string_2,
+  letters = c("G", "C")
+)
+```
+
+PARLER DE DNASTRINGSET PUIS LES FONCTIONS SUBSETBYOVERLAPS.
+
 
 \pagebreak
 
