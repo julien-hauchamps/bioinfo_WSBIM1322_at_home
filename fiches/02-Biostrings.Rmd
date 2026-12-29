@@ -314,7 +314,46 @@ letterFrequency(
 )
 ```
 
-PARLER DE DNASTRINGSET PUIS LES FONCTIONS SUBSETBYOVERLAPS.
+Toutes ces fonctionnalités fonctionnent également sur un DNAStringSet : 
+
+```{r letterfreq dnastringset}
+dna_string_set_2 <- DNAStringSet(
+  x = c("GCAGGTTCCAGAG", "GGTTCCAATGCGTGCGAT", "TGGACATACGC")
+)
+dna_string_set_2
+
+letterFrequency(
+  x = dna_string_set_2,
+  letters = "C"
+)
+```
+
+Ici, nous avons le nombre de C dans chaque séquence (chaque séquence étant 
+représentée par une ligne). Nous avons ici une __matrice__ : 
+
+```{r matrice}
+class(letterFrequency(
+  x = dna_string_set_2,
+  letters = "C"
+))
+```
+
+Comme dernier exemple, nous pouvons analyser la fréquence de chacune des lettres
+dans chacune des séquences de notre DNAStringSet. On obtient une matrice où
+chaque ligne correspond à une séquence, et chaque colonne à une lettre analysée
+
+```{r exemple final}
+letterFrequency(
+  x = dna_string_set_2,
+  letters = c("A", "T", "C", "G"),
+  as.prob = TRUE
+)
+```
+
+## SubsetByOverlaps
+
+Nous avions vu la fonction SubsetByOverlaps dans le cadre du package GenomicRanges,
+cette fonction va fonctionner également pour le package Biostrings !
 
 
 \pagebreak
